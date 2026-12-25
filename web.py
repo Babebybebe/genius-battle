@@ -73,7 +73,7 @@ import sys; sys.path.insert(0,'sim'); os.environ['BAL']='all'; import game; from
 assert sorted(Counter(c[0] for c in game.deck()).values())==sorted(c[1] for _,l in Q for c in l)      # same counts as the tested deck
 Z=[dict(n=nm,e=en,hp=hp,img=img(k)) for k,f,nm,en,hp,sk,src in P if f=='art']; assert len(Z)==5
 F={k:dict(n=v[0],c=v[1],g=C.G[k]) for k,v in C.F.items() if k!='art'}
-font=lambda w:base64.b64encode(open(next(p for p in(f'C:/Windows/Fonts/Kanit-{w}.ttf',os.path.expanduser(f'~/AppData/Local/Microsoft/Windows/Fonts/Kanit-{w}.ttf')) if os.path.exists(p)),'rb').read()).decode()
+font=lambda w:base64.b64encode(open(next(p for p in(f'C:/Windows/Fonts/Kanit-{w}.ttf',os.path.expanduser(f'~/AppData/Local/Microsoft/Windows/Fonts/Kanit-{w}.ttf'),os.path.expanduser(f'~/Library/Fonts/Kanit-{w}.ttf')) if os.path.exists(p)),'rb').read()).decode()
 h=open('web_template.html',encoding='utf-8').read()
 for a,b in(('/*FONT400*/',font('Regular')),('/*FONT600*/',font('SemiBold')),('/*DATA*/',json.dumps(dict(D=D,F=F,R=R,Q=Q,Z=Z,A=A),ensure_ascii=False))): assert h.count(a)==1; h=h.replace(a,b)
 h=h.replace('@N@',str(len(D))).replace('@M@',str(len(D)-1)).replace('@G@',f"{round(sum(sum(x['n'][m].values()) for x in(A,B) for m in M[:2] if m in x)/2,-4):,.0f}")
