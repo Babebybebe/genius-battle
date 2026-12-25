@@ -35,7 +35,11 @@
 !/sim/test_game.py
 !/sim/run.py
 !/sim/pairs-goal29.json
-!/sim/pairs-goal29b.json
-!/sim/winrate-29.csv
+!/sim/pairs-goal30.json
+!/sim/pairs-goal30b.json
+!/sim/one.py
+!/sim/pairs.py
+!/sim/goal.py
+!/sim/winrate-30.csv
 __pycache__/
 /portraits/davinci_side.png

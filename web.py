@@ -1,11 +1,11 @@
-"""One self-contained page: the 29 characters in play, new skills, win rates, pair checker. python web.py"""
+"""One self-contained page: the 30 characters in play, new skills, win rates, pair checker. python web.py"""
 import base64,io,json,re,os
 from PIL import Image
 import cards_common as C
 from cards_people import P
 from skill_sources import W,LEAD,LIFE
 L='หลบในแล็บ'
-FAR='einstein curie lovelace archimedes gauss faraday noether leavitt mendeleev schrodinger euclid dalton'.split()
+FAR='einstein curie lovelace archimedes gauss faraday noether leavitt mendeleev schrodinger euclid dalton turing'.split()
 S=dict(
 newton='รอบละครั้ง เมื่อถูกโจมตี เปิดไพ่บนกอง 1 ใบ ถ้าเป็นฟิสิกส์หรือดาราศาสตร์ ถือว่ากันได้ และเก็บไพ่ใบนั้น',
 einstein='หักล้างครั้งแรกของตาแรงขึ้น 1|หักล้างแล้วถูกกัน ถ้ามือน้อยกว่า 3 ใบ จั่ว 1',
@@ -18,6 +18,7 @@ gauss='ต้นตา ดู 3 ใบบนกอง เก็บ 1 ถ้า�
 noether='หลังทิ้งไพ่ท้ายตา จั่ว 1 ถ้ามือน้อยกว่า 3 ใบ จั่ว 2 แทน',
 fibonacci='ใช้ไพ่ใบที่ 3 ของตา จั่ว 1 ถ้ามือน้อยกว่า 4 ใบ จั่ว 2 แทน',
 cantor='เก็บไพ่ในมือได้ไม่จำกัด|จบตา มือน้อยกว่า 3 ใบ จั่ว 2',
+turing='ต้นตา เลือก 1 คน ทาย 3 สัญลักษณ์ แล้วสุ่มเปิดไพ่ในมือเขา 1 ใบ ถ้าตรง เก็บเข้ามือคุณ ถ้าไม่ตรง จั่ว 1|จบตา มือน้อยกว่า 2 ใบ จั่ว 1',
 darwin='ตาละครั้ง ทิ้งไพ่ไม่เกิน 4 ใบ จั่วเท่าที่ทิ้ง ทิ้ง 3 ใบได้เพิ่ม 1 ทิ้ง 4 ใบได้เพิ่ม 2',
 pasteur='กลยุทธ์ชนิดที่เคยโดนแล้ว ใช้กับคุณซ้ำไม่ได้|ทุกครั้งที่ตกเป็นเป้ากลยุทธ์ จั่ว 1 ถ้าเป็นชนิดใหม่และมือน้อยกว่า 2 ใบ จั่ว 2 แทน',
 mendel='จั่วต้นตาได้ 2 ใบสัญลักษณ์เดียวกัน จั่วเพิ่ม 5',
@@ -36,10 +37,11 @@ tesla='ตาละครั้ง สลับเครื่องมือก
 lovelace='ท้ายตา คว่ำกลยุทธ์ไว้ 1 ใบ เปิดใช้ในตาคนอื่น แล้วจั่ว 4|ไม่มีกลยุทธ์ให้คว่ำ จั่ว 2',
 watt='จบตา มือน้อยกว่า 4 ใบ จั่ว 1 ถ้าน้อยกว่า 3 ใบ จั่ว 2 แทน',
 wright='มีเครื่องมือไม่เกิน 1 ชิ้น ระยะจากคนอื่นมาหาคุณเพิ่มขึ้น 1|จบตา มือน้อยกว่า 3 ใบ จั่ว 1 ถ้าน้อยกว่า 2 ใบ จั่ว 2 แทน')
-A,B=(json.load(open(f'sim/pairs-goal29{x}.json')) for x in('','b')); M=['rand2','smart2','rand5','smart5']; K=list(S)
+# 30 characters; the older 5-player games add to pairs without Turing
+SRC=[json.load(open(f'sim/pairs-goal{x}.json')) for x in('30','30b','29')]; SRC[2]={m:v for m,v in SRC[2].items() if m in('rand5','smart5')}|dict(n=SRC[2]['n']); M=['rand2','smart2','rand5','smart5']; K=list(S)
 kk=lambda a,b:'+'.join(sorted((a,b)))
 def pr(m,a,b):
-    s=[x for x in(A,B) if m in x]; n=[x['n'][m][kk(a,b)] for x in s]; return sum(x[m][a][b]*c for x,c in zip(s,n))/sum(n)
+    s=[x for x in SRC if m in x and b in x[m].get(a,{})]; n=[x['n'][m][kk(a,b)] for x in s]; return sum(x[m][a][b]*c for x,c in zip(s,n))/sum(n)
 R={kk(a,b):[round(pr(m,a,b)) for m in M] for a in K for b in K if a<b}
 nb=lambda x:re.sub(r'(?<=\d) (?=ใบ|คน|ชีวิต|ครั้ง|ชิ้น|สัญลักษณ์)',chr(160),re.sub(r' (?=\d)',chr(160),x))
 def img(k):
@@ -55,8 +57,8 @@ D=[]
 for k,f,nm,en,hp,sk,src in P:
     if k not in S: continue
     f=list(f) if isinstance(f,tuple) else [f]; lead=next(((t[1:],x) for t,x in sk if t[0]=='*'),None)
-    D.append(dict(k=k,f=f,n=re.sub('<.*?>','',nm),e=en,hp=hp,s=skills(k),yr=LIFE[k],g=round(sum(x['n'][m][kk(k,b)] for x in(A,B) for m in M[:2] if m in x for b in K if b!=k),-3),pic=dict(f=I[k]['file'],l=I[k]['license'],u=I[k]['page']),far=k in FAR,lead=lead and [*lead,*LEAD[k]],w=[round(sum(pr(m,k,b) for b in K if b!=k)/(len(K)-1),1) for m in M],img=img(k)))
-assert len(D)==29 and all(45<=x<=60 for d in D for x in d['w'][:2])
+    D.append(dict(k=k,f=f,n=re.sub('<.*?>','',nm),e=en,hp=hp,s=skills(k),yr=LIFE[k],g=round(sum(x['n'][m][kk(k,b)] for x in SRC for m in M[:2] if m in x for b in K if b!=k),-3),pic=dict(f=I[k]['file'],l=I[k]['license'],u=I[k]['page']),far=k in FAR,lead=lead and [*lead,*LEAD[k]],w=[round(sum(pr(m,k,b) for b in K if b!=k)/(len(K)-1),1) for m in M],img=img(k)))
+assert len(D)==30 and all(45<=x<=60 for d in D for x in d['w'][:2])
 Q=[('พื้นฐาน',[('หักล้าง',32,'','โจมตี 1 คนในระยะ เสีย 1 ชีวิต ถ้าไม่ใช้พิสูจน์กัน ถูกกันแล้วลงไพ่สัญลักษณ์เดียวกับใบที่กัน เพื่อดันต่อได้สูงสุด 2 ครั้ง'),('พิสูจน์',16,'','กันหักล้าง 1 ครั้ง'),('แรงบันดาลใจ',9,'','ฟื้น 1 ชีวิตให้ตัวเองหรือคนอื่น หรือช่วยคนที่ชีวิตหมด')]),
 ('เครื่องมือ: อาวุธ',[('แท่นพิมพ์กูเทนเบิร์ก',2,'ระยะ 1','หักล้างได้ไม่จำกัดครั้ง'),('กล้องจุลทรรศน์',1,'ระยะ 1','โจมตีทะลุเกราะ'),('ปั๊มสุญญากาศ',1,'ระยะ 2','เป้าหมายไม่มีไพ่ในมือ แรงขึ้น 1'),('วงเวียนกับสันตรง',1,'ระยะ 2','ใช้ไพ่ 2 ใบใดก็ได้เป็นหักล้าง'),('ว่าวแฟรงคลิน',1,'ระยะ 2','ตีโดนแล้วเปิดไพ่ 1 ใบ ได้ฟิสิกส์ แรงขึ้น 1'),('ขดลวดเทสลา',1,'ระยะ 3','ตีโดนแล้วทำลายเครื่องมือเป้าหมาย 1 ใบ'),('กรงเล็บอาร์คิมิดีส',1,'ระยะ 3','ถูกกันแล้วทิ้งไพ่ 2 ใบ ให้โดนอยู่ดี'),('เครื่องวิเคราะห์แบบเบจ',1,'ระยะ 3','หักล้างด้วยไพ่ใบสุดท้ายในมือ เลือกเป้าได้ 3 คน'),('กล้องโทรทรรศน์',1,'ระยะ 4','ดูไพ่ในมือเป้าหมาย 1 ใบก่อนตี')]),
 ('เครื่องมือ: เกราะและพาหนะ',[('กรงฟาราเดย์',2,'เกราะ','ถูกโจมตีแล้วเปิดไพ่ 1 ใบ ได้ฟิสิกส์หรือวิศวกร ถือว่ากันได้'),('ขวดคอหงส์',1,'เกราะ','กลยุทธ์ที่โดนทั้งวงไม่มีผลกับคุณ'),('เรือบีเกิล',3,'พาหนะ','ระยะจากคนอื่นมาหาคุณเพิ่มขึ้น 1'),('จรวด',3,'พาหนะ','ระยะจากคุณไปหาคนอื่นลดลง 1')]),
@@ -76,7 +78,7 @@ F={k:dict(n=v[0],c=v[1],g=C.G[k]) for k,v in C.F.items() if k!='art'}
 font=lambda w:base64.b64encode(open(next(p for p in(f'C:/Windows/Fonts/Kanit-{w}.ttf',os.path.expanduser(f'~/AppData/Local/Microsoft/Windows/Fonts/Kanit-{w}.ttf')) if os.path.exists(p)),'rb').read()).decode()
 h=open('web_template.html',encoding='utf-8').read()
 for a,b in(('/*FONT400*/',font('Regular')),('/*FONT600*/',font('SemiBold')),('/*DATA*/',json.dumps(dict(D=D,F=F,R=R,Q=Q,Z=Z,A=A),ensure_ascii=False))): assert h.count(a)==1; h=h.replace(a,b)
-h=h.replace('@N@',str(len(D))).replace('@M@',str(len(D)-1)).replace('@G@',f"{round(sum(sum(x['n'][m].values()) for x in(A,B) for m in M[:2] if m in x)/2,-4):,.0f}")
+h=h.replace('@N@',str(len(D))).replace('@M@',str(len(D)-1)).replace('@G@',f"{round(sum(sum(x['n'][m].values()) for x in SRC for m in M[:2] if m in x)/2,-4):,.0f}")
 if '@' in re.sub(r'(?s)<style>.*?</style>','',h).split('<script')[0]: raise SystemExit('placeholder left')
 md=['# สกิลล่าสุด','','สร้างจาก web.py อัตโนมัติ','','| ตัวละคร | สาย | ชีวิต | สกิล |','|---|---|---|---|']+[f"| {d['n']} | {' + '.join(F[f]['n'] for f in d['f'])} | {d['hp']} | {' / '.join('**'+s['t']+'** '+' '.join(s['x'])+' (ที่มา: '+s['w']+' '+s['y']+')' for s in d['s'])}{' / หลบในแล็บ' if d['far'] else ''} |" for d in D]+['','หลบในแล็บ: เหลือผู้เล่น 3 คนขึ้นไป คนอื่นนับระยะมาหาคุณเพิ่มขึ้น 1 (มีสองตัวก็ยังเพิ่มแค่ 1)','','พักไว้: ดาวินชี มีเกลันเจโล แวนโก๊ะ ดูเรอร์ โฮคุไซ']
 open('สกิลล่าสุด.md','w',encoding='utf-8').write('\n'.join(md)+'\n')

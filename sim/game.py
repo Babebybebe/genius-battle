@@ -14,13 +14,15 @@ BAL=set((os.environ.get('BAL') or '').split(','))-{''}   # names of characters w
 if BAL:
     if 'all' in BAL: BAL=set('wright newton michelangelo davinci curie einstein fibonacci tesla pasteur hooke faraday alhazen galileo copernicus noether leavitt lovelace kepler hokusai darwin archimedes euclid vangogh gauss mendeleev mendel watt durer schrodinger cantor halley'.split())
 if BAL: CH.update(lavoisier=(4,'chem'),dalton=(3,'chem'),nobel=(4,'chem')); BAL|={'lavoisier','dalton','nobel'}   # chemists added later, balanced rules only
+if BAL: CH.update(turing=(3,'mat')); BAL|={'turing'}   # added 2026-12-25, balanced rules only
+TUR=[int(x) for x in os.environ.get('TUR','3,1,2,1').split(',')]   # symbols named, cards drawn on a miss, end-of-turn: below this many cards, draw this many
 BOOM=('chem','phy')
 ARTISTS={c:v for c,v in CH.items() if v[1]=='art'}       # set aside for now; put back with ARTISTS=1
 if BAL and not os.environ.get('ARTISTS'):
     for c in ARTISTS: del CH[c]
     SY.remove('art')                                      # their symbol leaves the command deck too
 # extra text on fragile characters: while 3+ players are left, others count +1 distance to them
-FAR=set((os.environ.get('FAR') or 'einstein curie lovelace archimedes gauss faraday noether leavitt mendeleev schrodinger euclid dalton').split()) if BAL else set()
+FAR=set((os.environ.get('FAR') or 'einstein curie lovelace archimedes gauss faraday noether leavitt mendeleev schrodinger euclid dalton turing').split()) if BAL else set()
 GUESS=4
 START=int(os.environ.get('START','0'))
 LIFE=os.environ.get('LIFE','sum')
@@ -369,6 +371,11 @@ class Game:
             t=g.p[a.seen]; h=[c for c in t.hand if c[1] in('ast','phy')]
             if h: c=max(h,key=val) if g.smart(a) else g.r.choice(h); t.hand.remove(c); g.dis.append(c)
             elif len(a.hand)<2: g.draw(a,1)
+        if 'turing' in a.ch:                                 # names symbols, turns over one random card of someone's hand: a match is taken
+            l=[x for x in g.p if x.alive and x is not a and x.hand]; said=g.r.sample(SY,TUR[0]); c=None
+            if l: t=max(l,key=lambda x:len(x.hand)) if g.smart(a) else g.r.choice(l); c=g.r.choice(t.hand)
+            if c and c[1] in said: t.hand.remove(c); a.hand.append(c); g.use['turing']+=1
+            else: g.draw(a,TUR[1])
         if 'gauss' in a.ch and len(g.d)>=3:
             t=[g.d.pop() for _ in range(3)]; g.use['gauss']+=1
             if g.smart(a):
@@ -421,6 +428,7 @@ class Game:
         if 'lavoisier' in a.ch and len(a.hand)<a.m0: g.use['lavoisier']+=1; g.draw(a,min(2,a.m0-len(a.hand)))
         if 'euclid' in BAL and 'euclid' in a.ch and len(a.hand)<3: g.draw(a,2)
         if 'cantor' in BAL and 'cantor' in a.ch and len(a.hand)<3: g.draw(a,2)
+        if 'turing' in a.ch and len(a.hand)<TUR[2]: g.draw(a,TUR[3])
         if 'archimedes' in BAL and 'archimedes' in a.ch and not a.eq: g.draw(a,2+(len(a.hand)<2))
         if 'wright' in BAL and 'wright' in a.ch and len(a.hand)<3: g.draw(a,1+(len(a.hand)<2))
         if 'cantor' in a.ch:

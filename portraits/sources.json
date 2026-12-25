@@ -278,5 +278,13 @@
   "artist": "Unknown authorUnknown author",
   "date": "c. 1883",
   "page": "https://commons.wikimedia.org/wiki/File:AlfredNobel2.jpg"
+ },
+ {
+  "key": "turing",
+  "file": "Alan Turing (1912-1954) in 1936 at Princeton University (b&w).jpg",
+  "license": "Public domain",
+  "artist": "Unknown author",
+  "date": "1936",
+  "page": "https://commons.wikimedia.org/wiki/File:Alan_Turing_(1912-1954)_in_1936_at_Princeton_University_(b%26w).jpg"
  }
 ]
