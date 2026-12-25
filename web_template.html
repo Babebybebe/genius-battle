@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ศึกอัจฉริยะ</title>
+<style>
+@font-face{font-family:K;font-weight:400;src:url(data:font/ttf;base64,/*FONT400*/)}
+@font-face{font-family:K;font-weight:600;src:url(data:font/ttf;base64,/*FONT600*/)}
+:root{--board:#20302c;--board2:#2a3d38;--line:#4a615a;--chalk:#eef2ec;--dim:#b3c2bb;--yel:#f4d35e;--paper:#faf3e2;--ink:#2b1a10;color-scheme:dark}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{font:400 16px/1.6 K,"Leelawadee UI",sans-serif;background:var(--board);color:var(--chalk);padding-bottom:120px}
+.w{max-width:1240px;margin:auto;padding:0 20px}
+button,select{font:inherit;color:inherit;cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{padding:44px 0 24px;display:flex;flex-wrap:wrap;gap:12px 40px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(40px,7vw,68px);line-height:1.15;font-weight:600}header p{color:var(--dim);max-width:52ch}
+h2{font-size:28px;font-weight:600;line-height:1.35}
+.bar{position:sticky;top:0;z-index:5;background:var(--board);border-bottom:1px solid var(--line)}
+.bar .w{display:flex;gap:8px;align-items:center;padding-top:10px;padding-bottom:10px;overflow-x:auto}
+.chip,.act{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip:hover,.act:hover{background:var(--board2)}.chip[aria-pressed=true]{background:var(--chalk);color:#17211e;border-color:var(--chalk)}
+.chip svg{width:20px;height:20px}.sp{flex:none;width:1px;height:26px;background:var(--line)}
+.act.go{background:var(--yel);border-color:var(--yel);color:#1d1a08;font-weight:600}
+select{background:var(--board);border:1px solid var(--line);border-radius:22px;min-height:44px;padding:0 12px;flex:none}
+#msg{padding:18px 0;color:var(--dim);min-height:62px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:22px}
+.card{--k:#000;--q:var(--k);background:#efe3c4;color:var(--ink);padding:9px;border-radius:9px;display:flex}
+.card.on{box-shadow:0 0 0 4px var(--yel)}
+.in{flex:1;min-width:0;border:2px solid var(--k);background:var(--paper);display:flex;flex-direction:column}
+.two .in{border-image:linear-gradient(90deg,var(--k) 50%,var(--q) 50%) 1}
+.ph{position:relative;aspect-ratio:600/560;overflow:hidden}.ph img{width:100%;display:block}
+.ph:after{content:"";position:absolute;inset:auto 0 0;height:34%;background:linear-gradient(#faf3e200,var(--paper))}
+.hp{position:absolute;left:8px;top:8px;z-index:1;display:flex;gap:4px;background:var(--paper);border:1px solid var(--ink);border-radius:12px;padding:4px 7px}.hp i{width:12px;height:12px;border-radius:50%;background:var(--k);border:1px solid var(--ink)}.two .hp i:last-child{background:var(--q)}
+.seal{position:absolute;right:8px;top:8px;z-index:1;display:flex;border-radius:20px;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--ink);overflow:hidden;color:#f8efd8}.seal span{display:grid;place-items:center;width:34px;height:34px;background:var(--k)}.seal span+span{background:var(--q)}.seal svg{width:23px}
+.nm{margin-top:-26px;position:relative;z-index:1;text-align:center;font-size:27px;font-weight:600;line-height:1.3;color:var(--k)}
+.en{text-align:center;font-size:13px;line-height:1.4;color:#5a4431}
+.band{margin:7px 9px 0;background:var(--k);color:#fff6e2;text-align:center;font-size:14px;font-weight:600;line-height:26px}.two .band{background:linear-gradient(90deg,var(--k) 50%,var(--q) 50%);display:grid;grid-template-columns:1fr 1fr}
+.tx{padding:9px 13px 4px;font-size:14.5px;line-height:1.55;flex:1}.sk+.sk,.tx .far{margin-top:9px}.from{color:#5a4431;font-size:13px;line-height:1.45}.tx b{color:var(--k)}.far{color:#5a4431;font-size:13.5px}
+.card{position:relative}.info{position:absolute;inset:0;z-index:2;border:0;background:none;border-radius:9px}.card:has(.info:hover) img{filter:brightness(1.12)}.ft{position:relative;z-index:3;display:grid;padding:8px 11px 11px}.ft button{min-height:44px;border:1.5px solid var(--k);background:none;color:var(--k);border-radius:4px;font-weight:600;font-size:14.5px}.ft button:hover{background:#efe3c4}.on .pick{background:var(--k);color:#fff6e2}.on .pick:hover{background:var(--k)}
+nav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 24px}nav a{color:var(--yel);min-height:44px;display:flex;align-items:center;text-underline-offset:5px}
+.qg{margin:26px 0 10px;font-size:18px;font-weight:600;color:var(--yel)}.ql{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}.qc{background:var(--paper);color:var(--ink);border-radius:6px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-content:start}.qc h4{font-size:17.5px;font-weight:600;line-height:1.4}.qc strong{font-weight:600;font-size:17.5px;line-height:1.4}.qc p{grid-column:1/-1;font-size:14.5px;line-height:1.55}.qc small{grid-column:1/-1;font-size:13.5px;color:#5a4431}
+.z{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}.z img{width:100%;display:block;border-radius:6px}.z div{line-height:1.45}.z small{color:var(--dim);font-size:13.5px}
+section{padding-top:64px;scroll-margin-top:10px}section>p{color:var(--dim);max-width:68ch;margin:4px 0 20px}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:10px;font-size:15px}.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
+.r{background:var(--chalk)}.s{background:var(--yel)}
+.row{display:grid;grid-template-columns:130px 1fr 92px;gap:14px;align-items:center;min-height:34px;border-bottom:1px solid #33463f}
+.row .v{font-variant-numeric:tabular-nums;text-align:right;font-size:15px}
+.tr{position:relative;height:14px;background:linear-gradient(90deg,transparent var(--a),#3c544c var(--a) var(--b),transparent var(--b))}.tr i{position:absolute;top:1px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:1px solid var(--board)}
+.ax{color:var(--dim);font-size:13px}.ax .tr{background:none}.ax span span{position:absolute;transform:translateX(-50%);top:-4px}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 32px;margin-top:14px}.gl dt{font-weight:600;color:var(--yel)}.gl dd{margin:0 0 12px;color:var(--chalk)}
+#tray{position:fixed;inset:auto 0 0;z-index:6;background:#131d1a;border-top:3px solid var(--yel)}#tray[hidden]{display:none}
+#tray .w{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center;padding-top:12px;padding-bottom:12px}#tray b{font-size:19px;font-weight:600}.num{display:flex;gap:22px;flex-wrap:wrap}.num div{font-size:13.5px;color:var(--dim);line-height:1.35}.num strong{display:block;font-size:22px;color:var(--chalk);font-weight:600}#tray .act{margin-left:auto}
+dialog{border:0;padding:0;margin:auto;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--paper);color:var(--ink);border-radius:9px;color-scheme:light}dialog::backdrop{background:#0c1412d9}
+.d{padding:24px 26px 28px;border-top:8px solid var(--k)}.d h2{color:var(--k);font-size:32px}.d h3{font-size:17px;margin:20px 0 6px;color:var(--k);font-weight:600}.d ul{padding-left:20px}.d .x{float:right;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:none;border-radius:4px}
+.d table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.d td,.d th{padding:6px 4px;border-bottom:1px solid #d9c9a3;text-align:right;font-weight:400}.d th{font-size:13.5px;color:#5a4431}.d td:first-child,.d th:first-child{text-align:left}.fx{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px 18px;margin-top:18px}.fx dt{font-size:14px;color:#5a4431;line-height:1.75}.fx dd{margin:0}.fx dd+dd{grid-column:2}.fx b{color:var(--k);font-weight:600;font-size:17px}.fx a{color:var(--k);overflow-wrap:anywhere}.wb{position:relative;height:12px;border:1.5px solid var(--k);margin:3px 0 9px}.wb i{display:block;height:100%;background:var(--k)}.wb:after{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;border-left:1.5px solid var(--ink)}.small{font-size:14px;color:#5a4431}
+@media(max-width:560px){.w{padding:0 14px}header{padding-top:28px}.grid{grid-template-columns:minmax(0,1fr);gap:18px}.row{grid-template-columns:104px 1fr 66px;gap:8px;font-size:14px}.row .v{font-size:13px}#tray .w{display:grid;grid-template-columns:1fr auto;gap:8px}#tray b{font-size:17px;line-height:1.35}#tray .num{grid-area:2/1/3/3;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.num strong{font-size:18px}.num div{font-size:12.5px}#tray .act{margin-left:0}body{padding-bottom:170px}.d{padding:18px 16px 22px}.fx{grid-template-columns:minmax(0,1fr);gap:2px}.fx dt{margin-top:12px}.fx dd+dd{grid-column:1;margin-top:10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<div class="w"><header><h1>ศึกอัจฉริยะ</h1><p>@N@ ตัวละคร 6 สาย เล่นคนละ 2 ตัว สกิลและชีวิตในหน้านี้เป็นชุดล่าสุดที่ปรับสมดุลแล้ว สายศิลปินพักไว้ก่อน</p><nav aria-label="ไปที่"><a href="เล่นกับบอท.html">เล่นกับบอท</a><a href="#chars">ไพ่ตัวละคร @N@</a><a href="#deck">ไพ่กองกลาง 112</a><a href="#rate">วินเรต</a><a href="#rest">ไพ่ที่พักไว้ 5</a></nav></header></div>
+<div class="bar"><div class="w" id="bar"></div></div>
+<main class="w" id="chars"><div id="msg" role="status"></div><div class="grid" id="grid"></div>
+<section id="deck"><h2>ไพ่กองกลาง 112 ใบ</h2><p>28 แบบ ทุกคนจั่วจากกองนี้ แต่ละใบมีสัญลักษณ์สายกำกับ 1 สาย ชื่อและกติกาครบแล้ว ยังไม่ได้วาดหน้าไพ่</p><div id="q"></div></section>
+<section id="rate"><h2>วินเรตตัวต่อตัว</h2><p>แต่ละตัวเล่นกับคู่หูครบทั้ง @M@ ตัว รวมราว @G@ เกม แถบสีอ่อนคือช่วงเป้าหมาย 45–60% ผลมาจากบอท ยังไม่ใช่คนจริง</p>
+<div class="key"><span><i class="r"></i>บอทสุ่ม</span><span><i class="s"></i>บอทเล่นเป็น</span></div><div id="rows"></div></section>
+<section id="rest"><h2>พักไว้: สายศิลปิน</h2><p>5 ใบนี้ทำหน้าไพ่ไว้แล้ว แต่ยังไม่อยู่ในเกม</p><div class="z" id="z"></div></section>
+<section><h2>คำบนไพ่</h2><dl class="gl"><div><dt>หักล้าง</dt><dd>ไพ่โจมตี ปกติใช้ได้ตาละ 1 ครั้ง</dd></div><div><dt>พิสูจน์</dt><dd>ไพ่กันการโจมตี</dd></div><div><dt>กลยุทธ์</dt><dd>ไพ่ใช้ครั้งเดียวแล้วทิ้ง เช่น ขโมยไพ่ หรือท้าโต้วาที</dd></div><div><dt>เครื่องมือ</dt><dd>ไพ่ที่ลงค้างไว้หน้าตัว มี 4 ช่อง</dd></div><div><dt>ตา กับ รอบ</dt><dd>ตาคือช่วงที่คุณเล่น รอบนับจากต้นตาคุณไปจนถึงต้นตาคุณครั้งถัดไป</dd></div><div><dt>ชีวิต</dt><dd>รวมจุดบนไพ่ 2 ตัว แล้วลบ 3</dd></div><div><dt>หลบในแล็บ</dt><dd>ตอนเหลือผู้เล่น 3 คนขึ้นไป ระยะจากคนอื่นมาหาคุณเพิ่มขึ้น 1 มีสองตัวก็ยังเพิ่มแค่ 1</dd></div></dl></section></main>
+<div id="tray" hidden><div class="w"></div></div><dialog id="dlg" aria-labelledby="dn"></dialog>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+const {D,F,R,Q,Z,A}=JSON.parse(document.getElementById('data').textContent),$=s=>document.querySelector(s),by=Object.fromEntries(D.map(d=>[d.k,d]));
+const svg=f=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${F[f].g}</svg>`;
+const pair=(a,b)=>R[[a,b].sort().join('+')],avg=d=>(d.w[0]+d.w[1])/2;
+let field='',life=0,sort='f',deal=null,sel=[];
+const sty=d=>`--k:${F[d.f[0]].c};--q:${F[d.f.at(-1)].c}`;
+const skill=d=>d.s.map(s=>`<div class="sk"><p><b>${s.t}</b> ${s.x.join('<br>')}</p><p class="from">จาก ${s.w} ${s.y}</p></div>`).join('');
+function card(d){const on=sel.includes(d.k),two=d.f.length>1;return `<article class="card ${two?'two':''} ${on?'on':''}" style="${sty(d)}"><div class="in"><div class="ph"><img src="data:image/jpeg;base64,${d.img}" alt="ภาพ${d.n}"><div class="hp" role="img" aria-label="${d.hp} ชีวิต">${'<i></i>'.repeat(d.hp)}</div><div class="seal">${d.f.map(f=>`<span>${svg(f)}</span>`).join('')}</div></div>
+<h3 class="nm">${d.n}</h3><div class="en">${d.e}</div><div class="band">${d.f.map(f=>`<span>สาย${F[f].n}</span>`).join('')}</div><div class="tx">${skill(d)}${d.far?'<p class="far">+ หลบในแล็บ</p>':''}</div>
+<button class="info" data-k="${d.k}" aria-label="ดูรายละเอียด ${d.n}"></button><div class="ft"><button class="pick" data-k="${d.k}" aria-pressed="${on}">${on?'เลือกแล้ว':'เลือกเข้าคู่'}</button></div></div></article>`}
+function bar(){$('#bar').innerHTML=`<button class="act go" id="deal">${deal?'แจกใหม่':'แจก 4 เลือก 2'}</button>${deal?'<button class="act" id="all">ดูทั้งหมด</button>':''}<span class="sp"></span>
+<button class="chip" data-f="" aria-pressed="${!field}">ทุกสาย</button>${Object.keys(F).map(f=>`<button class="chip" data-f="${f}" aria-pressed="${field==f}">${svg(f)}${F[f].n}</button>`).join('')}<span class="sp"></span>
+${[3,4].map(n=>`<button class="chip" data-l="${n}" aria-pressed="${life==n}">${n} ชีวิต</button>`).join('')}<select id="sort" aria-label="เรียงไพ่"><option value="f">เรียงตามสาย</option><option value="w">วินเรตมากก่อน</option><option value="l">วินเรตน้อยก่อน</option></select>`;$('#sort').value=sort}
+function draw(){let L=deal?deal.map(k=>by[k]):D.filter(d=>(!field||d.f.includes(field))&&(!life||d.hp==life));if(sort!='f')L=[...L].sort((a,b)=>(avg(b)-avg(a))*(sort=='w'?1:-1));
+$('#msg').textContent=deal?'ได้ไพ่ 4 ใบนี้ กด “เลือกเข้าคู่” 2 ใบเพื่อดูว่าคู่นี้ชนะแค่ไหน':L.length?`แสดง ${L.length} ตัว กดที่ไพ่เพื่อดูสกิล ที่มา และวินเรต`:'ไม่มีตัวละครตามที่กรองไว้ ลองเลือกทุกสาย';$('#grid').innerHTML=L.map(card).join('');tray()}
+function tray(){const t=$('#tray');t.hidden=!sel.length;if(!sel.length)return;const[a,b]=sel.map(k=>by[k]),w=b&&pair(a.k,b.k);
+t.firstElementChild.innerHTML=b?`<b>${a.n} + ${b.n}<br><span style="font-size:14px;font-weight:400">${a.hp+b.hp-3} ชีวิต</span></b><div class="num"><div><strong>${w[0]}%</strong>ตัวต่อตัว บอทสุ่ม</div><div><strong>${w[1]}%</strong>ตัวต่อตัว บอทเล่นเป็น</div><div><strong>${w[2]}% / ${w[3]}%</strong>วง 5 คน (ค่ากลาง 20%)</div></div><button class="act" id="clr">ล้างคู่</button>`:`<b>${a.n}</b><span>เลือกอีก 1 ตัว</span><button class="act" id="clr">ล้างคู่</button>`}
+function info(d){const g=$('#dlg'),w=Math.round(avg(d));g.innerHTML=`<div class="d" style="${sty(d)}"><button class="x" autofocus>ปิด</button><p class="small">${d.f.map(f=>'สาย'+F[f].n).join(' และ ')} · ${d.yr}</p><h2 id="dn">${d.n}</h2><p class="small">${d.e}</p>
+<dl class="fx"><dt>สกิล</dt>${d.s.map(s=>`<dd><b>${s.t}</b><br>${s.x.join('<br>')}<p class="small">ที่มา: ${s.w} ${s.y}</p></dd>`).join('')}
+${d.far?'<dt>กติกาเสริม</dt><dd>หลบในแล็บ — เหลือ 3 คนขึ้นไป คนอื่นเอื้อมถึงคุณยากขึ้น 1 ระยะ</dd>':''}
+${d.lead?`<dt>สกิลผู้นำสาย</dt><dd><b>${d.lead[0]}</b><br>${d.lead[1]}<p class="small">ที่มา: ${d.lead[2]} ${d.lead[3]}<br>ยังไม่ได้ทดสอบในเกมจำลอง</p></dd>`:''}
+<dt>ชีวิต</dt><dd>${d.hp}</dd>
+<dt>วินเรต</dt><dd><b>${w}%</b> จาก ${d.g.toLocaleString('en')} เกมจำลอง ตัวต่อตัว<div class="wb"><i style="width:${w}%"></i></div></dd>
+<dt>ที่มาภาพ</dt><dd><a href="${d.pic.u}" target="_blank" rel="noopener">${d.pic.f}</a><p class="small">Wikimedia Commons · ${d.pic.l=='Public domain'?'สาธารณสมบัติ':d.pic.l}${d.k=='hooke'?'<br>ยังไม่มีภาพที่ยืนยันได้ว่าเป็นฮุก ภาพนี้นักวิชาการบางคนเชื่อว่าใช่':''}</p></dd></dl>
+</div>`;g.showModal();g.scrollTop=0}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target.id=='dlg')return $('#dlg').close();if(!b)return;const x=b.dataset;
+if(b.classList.contains('x'))$('#dlg').close();else if(b.classList.contains('info'))info(by[x.k]);
+else if(b.classList.contains('pick')){sel=sel.includes(x.k)?sel.filter(k=>k!=x.k):[...sel,x.k].slice(-2);document.querySelectorAll('.pick').forEach(p=>{const on=sel.includes(p.dataset.k);p.closest('.card').classList.toggle('on',on);p.setAttribute('aria-pressed',on);p.textContent=on?'เลือกแล้ว':'เลือกเข้าคู่'});tray()}
+else if(b.id=='clr'){sel=[];draw()}
+else if(b.id=='deal'){const a=D.map(d=>d.k);for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}deal=a.slice(0,4);sel=[];field='';life=0;bar();draw();scrollTo(0,$('.bar').offsetTop)}
+else if(b.id=='all'){deal=null;sel=[];bar();draw()}
+else if('f' in x){field=x.f;deal=null;bar();draw()}else if(x.l){life=life==x.l?0:+x.l;deal=null;bar();draw()}});
+document.addEventListener('change',e=>{if(e.target.id=='sort'){sort=e.target.value;draw()}});
+const lo=40,hi=65,X=v=>(v-lo)/(hi-lo)*100+'%';
+$('#rows').innerHTML=`<div class="row ax"><span></span><span class="tr">${[40,45,50,55,60].map(v=>`<span style="left:${X(v)}">${v}%</span>`).join('')}</span><span></span></div>`+[...D].sort((a,b)=>avg(b)-avg(a)).map(d=>`<div class="row"><span>${d.n}</span><span class="tr" style="--a:${X(45)};--b:${X(60)}"><i class="r" style="left:${X(d.w[0])}"></i><i class="s" style="left:${X(d.w[1])}"></i></span><span class="v">${Math.round(d.w[0])} / ${Math.round(d.w[1])}</span></div>`).join('');
+$('#q').innerHTML=Q.map(([t,l])=>`<h3 class="qg">${t} ${l.reduce((s,c)=>s+c[1],0)} ใบ</h3><div class="ql">${l.map(c=>`<article class="qc"><img src="data:image/jpeg;base64,${A[c[0]]}" alt="" loading="lazy" style="display:block;width:100%;aspect-ratio:13/10;object-fit:cover;border-radius:4px;margin-bottom:8px;grid-column:1/-1"><h4>${c[0]}</h4><strong>${c[1]} ใบ</strong>${c[2]?`<small>${c[2]}</small>`:''}<p>${c[3]}</p></article>`).join('')}</div>`).join('');
+$('#z').innerHTML=Z.map(z=>`<div><img src="data:image/jpeg;base64,${z.img}" alt="ภาพ${z.n}"><b>${z.n}</b><br><small>${z.e}<br>${z.hp} ชีวิต</small></div>`).join('');
+bar();draw();
+</script></body></html>
