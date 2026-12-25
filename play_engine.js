@@ -59,14 +59,15 @@ class Game{
  near(a){return this.others(a).filter(x=>this.dist(a,x)<=this.rng(a))}
  isA(p,c){return c.k=='A'||c.k=='P'&&p.has('schrodinger')}
  isP(p,c){return c.k=='P'||c.k=='A'&&p.has('schrodinger')||c.s=='mat'&&p.has('euclid')}
- async hurt(p,n,why,src){if(!p.alive)return;p.life-=n;await this.say(`${this.nm(p)} เสีย ${n} ชีวิต`,{hit:p.i,n,by:src?.i});
-  while(p.life<1){const h=p.hand.find(c=>c.k=='H');if(!h){if(await this.rescue(p))continue;return this.die(p,src)}this.drop(p,h);p.life++;await this.say(`${this.nm(p)} ใช้แรงบันดาลใจช่วยตัวเอง`,{a:p.i,card:h,fx:FX.H})}
+ short(p){return p.life<1?`ฟื้น 1 ชีวิต ยังขาดอีก ${1-p.life}`:'ฟื้น 1 ชีวิต รอดแล้ว'}
+ async hurt(p,n,why,src){if(!p.alive)return;p.life-=n;await this.say(`${this.nm(p)} เสีย ${n} ชีวิต`,{hit:p.i,n,by:src?.i,fx:p.life<1?`ชีวิตหมด ต้องใช้แรงบันดาลใจ ${1-p.life} ใบถึงรอด`:undefined});
+  while(p.life<1){const h=p.hand.find(c=>c.k=='H');if(!h){if(await this.rescue(p))continue;return this.die(p,src)}this.drop(p,h);p.life++;await this.say(`${this.nm(p)} ใช้แรงบันดาลใจช่วยตัวเอง`,{a:p.i,card:h,fx:this.short(p)})}
   if(p.has('curie')&&why!='curie'&&!p.once.has('curie')){p.once.add('curie');await this.gain(p,2+!p.hand.length,'รถเอกซเรย์ Petites Curies')}
   if(p.has('hooke')&&why!='curie'&&!p.once.has('hooke')){p.once.add('hooke');await this.gain(p,n+(p.hand.length<2),'กฎของฮุก')}}
  // out of lives with no card of their own: the others are asked in turn order. This part is not in sim/game.py: without sides its bots never save each other
  async rescue(p){for(const q of this.alive(p.i+1)){while(q!==p&&p.life<1){const h=q.hand.filter(c=>c.k=='H'),need=1-p.life;if(!h.length)break;
    const go=this.me(q)?await this.ask(q,{t:'opts',title:`${this.nm(p)} ชีวิตหมด ใช้แรงบันดาลใจช่วยไหม${need>1?` (ต้องใช้ ${need} ใบ)`:''}`,opts:[['ช่วย',true],['ไม่ช่วย',false]]}):this.friend(q,p)&&(p.role=='lord'&&q.role!='spy'||h.length>=need&&q.life>1)&&this.yes(q);
-   if(!go)break;this.drop(q,h[0]);p.life++;this.seen(q,p,-1);await this.say(`${this.nm(q)} ใช้แรงบันดาลใจช่วย${this.nm(p)}`,{a:q.i,b:p.i,card:h[0],lbl:'ช่วยชีวิต',to:'ช่วย',fx:FX.H})}if(p.life>0)return true}return false}
+   if(!go)break;this.drop(q,h[0]);p.life++;this.seen(q,p,-1);await this.say(`${this.nm(q)} ใช้แรงบันดาลใจช่วย${this.nm(p)}`,{a:q.i,b:p.i,card:h[0],lbl:'ช่วยชีวิต',to:'ช่วย',fx:this.short(p)})}if(p.life>0)return true}return false}
  async die(p,src){p.alive=false;this.dis.push(...p.hand,...Object.values(p.eq),...p.judge,...p.down);p.hand=[];p.eq={};p.judge=[];p.down=[];const L=this.alive(),R=this.roles;
   await this.say(`${this.nm(p)} ออกจากเกม${R?' เปิดบท: '+RN[p.role]:''}`,{hit:p.i,dead:p.i});
   if(!R){if(L.length==1)throw new Over;return}
