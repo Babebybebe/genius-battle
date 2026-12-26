@@ -1,4 +1,4 @@
-// ศึกอัจฉริยะ, office room: one table on this computer, people join from a browser on the same network.
+// อัจฉริยะเดือด, office room: one table on this computer, people join from a browser on the same network.
 // node room/server.js [port] [bind address]. No packages needed. The server runs the game and sends each person only what they may see.
 const http=require('http'),fs=require('fs'),os=require('os'),zlib=require('zlib'),crypto=require('crypto'),path=require('path');
 const {Game,CH,ROLES,RN}=require('../play_engine.js'),{R,skills}=JSON.parse(fs.readFileSync(path.join(__dirname,'data.json'),'utf8'));
@@ -69,4 +69,4 @@ const srv=http.createServer((q,r)=>{const u=new URL(q.url,'http://x');
  r.writeHead(404);r.end()});
 setInterval(()=>people.forEach(p=>{for(const r of p.sse)r.write(': \n\n')}),15e3);
 srv.on('error',e=>{console.log(e.code=='EADDRINUSE'?`พอร์ต ${PORT} มีโปรแกรมอื่นใช้อยู่ (อาจเปิดห้องไว้แล้ว)`:e.message);process.exit(1)});
-srv.listen(PORT,BIND,()=>{console.log('\n  เปิดห้องศึกอัจฉริยะแล้ว\n');console.log('  คุณเปิด:     http://localhost:'+PORT);urls().forEach(u=>console.log('  ส่งให้เพื่อน: '+u));console.log('\n  ปิดหน้าต่างนี้ = ปิดห้อง  อย่าให้เครื่องพักหน้าจอระหว่างเล่น\n')});
+srv.listen(PORT,BIND,()=>{console.log('\n  เปิดห้องอัจฉริยะเดือดแล้ว\n');console.log('  คุณเปิด:     http://localhost:'+PORT);urls().forEach(u=>console.log('  ส่งให้เพื่อน: '+u));console.log('\n  ปิดหน้าต่างนี้ = ปิดห้อง  อย่าให้เครื่องพักหน้าจอระหว่างเล่น\n')});

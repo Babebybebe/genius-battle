@@ -29,7 +29,7 @@ def build(cards,name,prof,title,css=''):
     for i in range(4):
         x=10.5+63*i; y=16.5+88*i
         m+=f'<div class="m" style="left:{x}mm;top:10mm;width:.15mm;height:4.5mm"></div><div class="m" style="left:{x}mm;top:282.5mm;width:.15mm;height:4.5mm"></div><div class="m" style="top:{y}mm;left:4mm;height:.15mm;width:4.5mm"></div><div class="m" style="top:{y}mm;left:201.5mm;height:.15mm;width:4.5mm"></div>'
-    n=-(-len(cards)//9); pg=''.join(f'<div class="pg"><div class="grid">{"".join(cards[i*9:i*9+9])}</div>{m}<div class="note">ศึกอัจฉริยะ · {title} {i+1}/{n} · พิมพ์ที่ขนาด 100%</div></div>' for i in range(n))
+    n=-(-len(cards)//9); pg=''.join(f'<div class="pg"><div class="grid">{"".join(cards[i*9:i*9+9])}</div>{m}<div class="note">อัจฉริยะเดือด · {title} {i+1}/{n} · พิมพ์ที่ขนาด 100%</div></div>' for i in range(n))
     chk='<script>addEventListener("load",()=>{document.body.dataset.over=[...document.querySelectorAll(".card")].filter(c=>{let q=c.querySelector(".pn").getBoundingClientRect();if(c.querySelector("footer").getBoundingClientRect().bottom>q.bottom-3)return true;let t=c.querySelector(".tx"),r=t.getBoundingClientRect();return [...t.querySelectorAll("p")].some(p=>p.getBoundingClientRect().bottom>r.bottom+1||p.getBoundingClientRect().top<r.top-1)||[...c.querySelectorAll(".nm,.sub,footer")].some(e=>e.scrollWidth>e.clientWidth+1||e.getClientRects()[0].height>30)}).map(c=>c.querySelector(".nm").textContent).join(",")||"none"})</script>'
     open(f'_{name}.html','w',encoding='utf-8').write(f'<!doctype html><meta charset="utf-8"><style>{CSS}{css}</style><body>{pg}{chk}</body>')
     here=os.getcwd().replace('\\','/'); ch=[r'C:\Program Files\Google\Chrome\Application\chrome.exe','--headless=new','--disable-gpu',f'--user-data-dir={prof}']

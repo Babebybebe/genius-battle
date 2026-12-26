@@ -1,4 +1,4 @@
-"""ศึกอัจฉริยะ - free-for-all rules engine. Each player has 2 characters, last one standing wins.
+"""อัจฉริยะเดือด - free-for-all rules engine. Each player has 2 characters, last one standing wins.
 bot='rand': plays legal cards at whim.  bot='smart': same rules, simple sensible priorities."""
 import random
 from collections import Counter

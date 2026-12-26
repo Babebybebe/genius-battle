@@ -1,4 +1,4 @@
-// ศึกอัจฉริยะ: the balanced rules of sim/game.py, asynchronous so seats can be people.
+// อัจฉริยะเดือด: the balanced rules of sim/game.py, asynchronous so seats can be people.
 // opts.human = seat of the person (-1 none) or a Set of seats (network room, then opts.names names every seat); opts.ask(spec, player) -> promise; opts.tick(text, meta) -> promise
 const SY=['phy','mat','bio','chem','ast','eng'];
 const SYN={phy:'ฟิสิกส์',mat:'คณิต',bio:'ชีวะ',chem:'เคมี',ast:'ดาราศาสตร์',eng:'วิศวกร'};

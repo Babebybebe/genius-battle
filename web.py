@@ -82,4 +82,4 @@ h=h.replace('@N@',str(len(D))).replace('@M@',str(len(D)-1)).replace('@G@',f"{rou
 if '@' in re.sub(r'(?s)<style>.*?</style>','',h).split('<script')[0]: raise SystemExit('placeholder left')
 md=['# สกิลล่าสุด','','สร้างจาก web.py อัตโนมัติ','','| ตัวละคร | สาย | ชีวิต | สกิล |','|---|---|---|---|']+[f"| {d['n']} | {' + '.join(F[f]['n'] for f in d['f'])} | {d['hp']} | {' / '.join('**'+s['t']+'** '+' '.join(s['x'])+' (ที่มา: '+s['w']+' '+s['y']+')' for s in d['s'])}{' / หลบในแล็บ' if d['far'] else ''} |" for d in D]+['','หลบในแล็บ: เหลือผู้เล่น 3 คนขึ้นไป คนอื่นนับระยะมาหาคุณเพิ่มขึ้น 1 (มีสองตัวก็ยังเพิ่มแค่ 1)','','พักไว้: ดาวินชี มีเกลันเจโล แวนโก๊ะ ดูเรอร์ โฮคุไซ']
 open('สกิลล่าสุด.md','w',encoding='utf-8').write('\n'.join(md)+'\n')
-open('ศึกอัจฉริยะ.html','w',encoding='utf-8').write(h); print(len(h)//1024,'KB')
+open('อัจฉริยะเดือด.html','w',encoding='utf-8').write(h); print(len(h)//1024,'KB')

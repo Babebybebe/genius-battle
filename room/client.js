@@ -1,5 +1,5 @@
 // Room page: replaces the solo start screen, and feeds the same table from the server. Loaded after the page's own script.
-document.title='ศึกอัจฉริยะ ห้องออฟฟิศ';let S=null,T=null,ES=null,mine=[],err='',askAt=0,lost=false;try{T=sessionStorage.getItem('genius-room')||localStorage.getItem('genius-room')}catch{}
+document.title='อัจฉริยะเดือด ห้องออฟฟิศ';let S=null,T=null,ES=null,mine=[],err='',askAt=0,lost=false;try{T=sessionStorage.getItem('genius-room')||localStorage.getItem('genius-room')}catch{}
 const post=async b=>{try{const r=await(await fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,t:T})})).json();err=r.err||'';if(r.out){if(stale(r.v))return r;out()}else if(err)note();return r}catch{err='ต่อกับเครื่องเปิดห้องไม่ได้';note();return{err}}};
 const keep=t=>{T=t;try{t?localStorage.setItem('genius-room',t):localStorage.removeItem('genius-room')}catch{}};
 const stale=v=>{if(!v||!window.VER||v==VER)return false;try{if(sessionStorage.getItem('genius-ver')==v)return false;sessionStorage.setItem('genius-ver',v)}catch{return false}location.reload();return true};
@@ -32,12 +32,12 @@ function wantOf(a){const w={...a},s=i=>g.p[g.rot(i)],hc=new Map(g.p[0].hand.map(
  if(a.acts)w.acts=a.acts.map(([k,i])=>i==null?[k]:[k,hc.get(i)]);if(a.opts&&a.take==null)w.opts=a.opts.map((o,i)=>[o[0],i]);
  w.done=v=>go(a.t=='act'?(v?w.acts.indexOf(v):-1):a.t=='cards'?(v?v.map(c=>c.i):null):a.t=='player'?(v?abs(v):null):a.take!=null?w.opts.findIndex(o=>o[1]===v):v);return w}
 function take(m){if(stale(m.v))return;const was=S;S=m;
- if(!m.g){$('#pops').innerHTML='';g=null;want=null;if(m.ph!='deal')mine=[];if(!was||was.ph!=m.ph||!$('#game').hidden){$('#dlg').open&&$('#dlg').close();if(!was||was.ph!=m.ph&&m.ph=='deal'||!$('#game').hidden)goto_('start')}const y=scrollY;room();scrollTo(0,y);document.title=(m.ph=='deal'&&!m.pick?'● เลือกตัวละคร':'ศึกอัจฉริยะ');return}
+ if(!m.g){$('#pops').innerHTML='';g=null;want=null;if(m.ph!='deal')mine=[];if(!was||was.ph!=m.ph||!$('#game').hidden){$('#dlg').open&&$('#dlg').close();if(!was||was.ph!=m.ph&&m.ph=='deal'||!$('#game').hidden)goto_('start')}const y=scrollY;room();scrollTo(0,y);document.title=(m.ph=='deal'&&!m.pick?'● เลือกตัวละคร':'อัจฉริยะเดือด');return}
  if(!g){fresh=new Set();guess={};seen={};step=0;sel=[];flash={};goto_('game')}
  const old=want;g=build(m.g);lines=m.g.log;shown=m.g.shown;
  if(m.ask){want=wantOf(m.ask);if(old?.id!==m.ask.id)sel=[];askAt=Date.now()+m.ask.left}else{want=m.ph=='end'?{t:'end',won:m.end.won,side:m.end.side}:null;sel=[]}
  if(m.say){const x={...m.say.m};for(const k of['a','b','hit','by','dead'])if(x[k]!=null)x[k]=g.rot(x[k]);if(x.got)x.got.forEach(c=>fresh.add(c.i));flash=x;draw();pop(m.say.t,x);flash={}}else draw();
- document.title=want&&want.t!='end'?'● ถึงตาคุณ':'ศึกอัจฉริยะ'}
+ document.title=want&&want.t!='end'?'● ถึงตาคุณ':'อัจฉริยะเดือด'}
 const draw0=draw;draw=function(){draw0();if(!g||!S)return;const a=g.p[0],q=$('#ask');if(g.left)$('#info').textContent='เหลือ '+g.left;
  if(!want){const p=q.querySelector('p');if(p)p.textContent=!a.alive?`คุณออกแล้ว ${g.roles&&a.role!='spy'?'แต่ฝั่งคุณยังชนะได้ ':''}${S.wait||''}`:S.wait||(g.now==0?'ตาคุณ':g.now==null?'กำลังเริ่ม':`ตาของ ${g.o.names[g.now]}`);if(p&&a.alive)p.innerHTML=mark(p.textContent)}
  else if(want.t=='end'){const b=$('#re'),h=S.people.find(p=>p.id==S.host);if(S.host!=S.you&&b)b.outerHTML=`<p>รอ ${h?.n||''} เปิดรอบใหม่</p>`}
