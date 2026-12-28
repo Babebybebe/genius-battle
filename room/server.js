@@ -1,7 +1,7 @@
 // อัจฉริยะเดือด, office room: one table on this computer, people join from a browser on the same network.
 // node room/server.js [port] [bind address]. No packages needed. The server runs the game and sends each person only what they may see.
 const http=require('http'),fs=require('fs'),os=require('os'),zlib=require('zlib'),crypto=require('crypto'),path=require('path');
-const {Game,CH,ROLES,RN}=require('../play_engine.js'),{R,skills}=JSON.parse(fs.readFileSync(path.join(__dirname,'data.json'),'utf8'));
+const {Game,CH,ROLES,RN,pickPair}=require('../play_engine.js'),{R,skills}=JSON.parse(fs.readFileSync(path.join(__dirname,'data.json'),'utf8'));
 const PORT=+process.argv[2]||8080,BIND=process.argv[3]||'0.0.0.0',FAST=+process.env.ROOM_TICK||0,MAX=7,THINK=+process.env.ROOM_THINK||90e3,GONE=+process.env.ROOM_GONE||25e3,PICK=120e3;
 const raw=fs.readFileSync(path.join(__dirname,'page.html'),'utf8'),VER=crypto.createHash('sha1').update(raw).digest('hex').slice(0,12),page=zlib.gzipSync(raw.replace('</body>',()=>`<script>window.VER='${VER}'</script></body>`)),tag=`"${VER}"`;   // open pages compare VER and reload themselves after an update
 const clean=t=>String(t||'').replace(/[<>&"'`\p{C}]/gu,'').trim().slice(0,14),shuffle=l=>{for(let i=l.length;i>1;){const j=crypto.randomInt(i--);[l[i],l[j]]=[l[j],l[i]]}return l};
@@ -25,7 +25,7 @@ function answer(v){const q=pend,r=value(q.s,v);if(r===undefined&&!(q.s.t=='opts'
 const spec=q=>{const s=q.s,o={id:q.id,left:q.end-Date.now(),t:s.t,title:s.title,help:s.help,ok:s.ok,skip:s.skip,no:s.no,min:s.min,max:s.max,pool:s.pool,cancel:s.cancel,multi:s.multi};
  if(s.cards)o.cards=s.cards;if(s.show)o.show=s.show;if(s.who)o.who=s.who.i;if(s.take)o.take=s.take.i;if(s.list)o.list=s.list.map(p=>p.i);if(s.acts)o.acts=s.acts.map(([k,c])=>[k,c?.i]);if(s.opts)o.opts=s.opts.map(x=>[x[0],s.take?x[1]:null]);return o};
 function view(me){const v=me.seat;if(!g||v==null)return null;const end=ph=='end';
- return{me:v,now:g.now,roles:!!g.roles,left:g.roles?count(g.p.filter(p=>p.alive).map(p=>p.role)):null,dn:g.d.length,xn:g.dis.length,names:g.o.names,shown,log:me.log.slice(-40),
+ return{me:v,said:g.p.map(p=>g.said?.[p.i]?.r||null),now:g.now,roles:!!g.roles,left:g.roles?count(g.p.filter(p=>p.alive).map(p=>p.role)):null,dn:g.d.length,xn:g.dis.length,names:g.o.names,shown,log:me.log.slice(-40),
   p:g.p.map(p=>({ch:p.ch,life:p.life,max:p.max,alive:p.alive,eq:p.eq,judge:p.judge,shots:p.shots,tn:p.tn,hand:p.i==v?p.hand:p.hand.length,down:p.i==v?p.down:p.down.length,role:g.roles&&(p.i==v||p.role=='lord'||!p.alive||end)?p.role:null,bot:!g.human.has(p.i)}))}}
 function snap(me,say){const h=host(),o={ph,v:VER,you:me.id,host:h?.id,people:people.map(p=>({id:p.id,n:p.n,on:p.on,ok:!!p.pick,seat:p.seat})),set,size:size(),urls:urls()};
  if(ph=='deal'&&me.deal)Object.assign(o,{deal:me.deal,pick:me.pick,role:roles?.[me.seat]||null,roles:roles&&count(roles),first:picker?.id,lead:lead<0?null:{n:at(lead)?.n||seats[lead]?.n,me:me.seat===lead,ch:at(lead)?at(lead).pick:seats[lead]?.ch},left:pickEnd-Date.now()});
@@ -40,7 +40,7 @@ function ask(s,p){return new Promise(done_=>{const who=at(p.i),ms=who?.afk?20e3:
  if(!g.human.has(p.i)||g.stop)return answer(auto(s));pend.to=setTimeout(()=>{if(who)who.afk=1;answer(auto(s))},ms);all()})}
 function start(){const n=size();if(n<2)return 'ต้องมีอย่างน้อย 2 ที่นั่ง เพิ่มบอทหรือรอเพื่อน';const order=shuffle([...Array(n).keys()]),deck=shuffle(Object.keys(CH));roles=n>=4&&set.mode=='r'?shuffle([...ROLES[n]]):null;
  seats=Array(n).fill(null);people.forEach((p,i)=>{Object.assign(p,{seat:order[i],deal:deck.splice(0,4),pick:null,log:[],afk:0})});let b=0;
- for(let i=0;i<n;i++)if(!at(i)){const h=deck.splice(0,4);let best=null;for(const x of h)for(const y of h)if(x<y){const r=R[x+'+'+y],v=set.lv=='smart'?r[1]+r[3]:Math.random();if(!best||v>best[0])best=[v,[x,y]]}seats[i]={n:`บอท ${++b}`,ch:best[1]}}
+ for(let i=0;i<n;i++)if(!at(i)){const h=deck.splice(0,4);seats[i]={n:`บอท ${++b}`,ch:pickPair(h,set.lv=='smart'?roles?.[i]:null,(x,y)=>{const r=R[x+'+'+y];return set.lv=='smart'?r[1]+r[3]:Math.random()})}}
  ph='deal';lead=roles?roles.indexOf('lord'):-1;if(lead>=0&&at(lead))stage(at(lead));else stage(null)}
 // the leader picks first; the others may pick only when that pair is on everyone's screen
 function stage(l){picker=l;pickEnd=Date.now()+PICK;clearTimeout(pickT);pickT=setTimeout(()=>{people.forEach(p=>{if(p.deal&&!p.pick&&(!l||p===l))p.pick=p.deal.slice(0,2)});ready()},PICK);ready()}
@@ -57,6 +57,7 @@ const DO={
  answer(p,b){if(!pend||pend.i!==p.seat||pend.id!==b.id)return;p.afk=0;if(!answer(b.v)){send(p);return 'เลือกแบบนี้ไม่ได้'}},
  set(p,b){if(p!==host()||ph!='lobby')return;const v=b.v||{};if([0,1,2,3,4,5,6].includes(v.bots))set.bots=v.bots;if(['r','f'].includes(v.mode))set.mode=v.mode;if(['smart','rand'].includes(v.lv))set.lv=v.lv;if([2800,1800,700].includes(v.sp))set.sp=v.sp;all()},
  start(p){if(p!==host())return 'รอเจ้าของห้องกดเริ่ม';if(ph=='lobby')return start()},
+ claim(p,b){if(ph!='game'||!g||p.seat==null)return;const l=g.claim(p.seat,b.v);if(!l)return;for(let t of l){t=t.replace(/ +/g,' ').trim();rec('say',{t,claim:b.v});people.forEach(q=>{if(q.seat!=null)q.log.push(t)})}all()},
  lobby(p){if(p!==host())return 'รอเจ้าของห้อง';lobby()},
  bug(p,b){rec('page',{n:p.n,t:String(b.v||'').slice(0,400)})},
  leave};

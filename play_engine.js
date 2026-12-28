@@ -11,6 +11,12 @@ const TRICKS={dismantle:6,steal:5,grant:4,negate:4,debate:3,revolt:3,suspend:3,o
 const COUNT={A:32,P:16,H:9,...TOOLS,...TRICKS};
 const CN={A:'หักล้าง',P:'พิสูจน์',H:'แรงบันดาลใจ',press:'แท่นพิมพ์กูเทนเบิร์ก',microscope:'กล้องจุลทรรศน์',vacuum:'ปั๊มสุญญากาศ',compass:'วงเวียนกับสันตรง',kite:'ว่าวแฟรงคลิน',coil:'ขดลวดเทสลา',claw:'กรงเล็บอาร์คิมิดีส',babbage:'เครื่องวิเคราะห์แบบเบจ',telescope:'กล้องโทรทรรศน์',cage:'กรงฟาราเดย์',flask:'ขวดคอหงส์',beagle:'เรือบีเกิล',rocket:'จรวด',dismantle:'จับผิดงานวิจัย',steal:'ขโมยสมุดบันทึก',grant:'ได้ทุนวิจัย',negate:'คัดค้าน',debate:'ดีเบต',revolt:'ปฏิวัติความคิด',suspend:'สั่งพักงาน',oral:'สอบปากเปล่า',meeting:'ประชุมวิชาการ',joint:'ร่วมวิจัย',prize:'รางวัลใหญ่',bomb:'แล็บระเบิด'};
 const VAL={H:9,grant:8,P:6,A:5,steal:7,negate:6,dismantle:6,joint:6,suspend:6,debate:4,revolt:5,oral:5,meeting:4,prize:2,bomb:1};
+// picking two characters for the role in hand. Points = how much more often the character wins as leader, helper, rebel, spy (sim/role_pick.js); the style that fits the role gets a bonus (user rule)
+const FORR={leavitt:[9,8,8,6],mendeleev:[4,3,2,1],newton:[0,-3,-3,0],alhazen:[-5,-4,-2,0],noether:[3,2,2,3],faraday:[6,8,11,-1],turing:[3,1,1,0],lovelace:[9,2,2,4],kepler:[1,4,2,1],watt:[-7,-7,-6,-4],dalton:[5,3,2,1],galileo:[-9,-8,-6,-4],wright:[-5,-5,-3,-3],nobel:[-8,-3,-5,-3],halley:[-7,-4,-5,-2],archimedes:[3,1,1,-1],gauss:[3,2,0,1],lavoisier:[-5,-6,-5,-2],euclid:[5,1,1,1],mendel:[-6,-4,-4,-2],darwin:[2,2,0,4],copernicus:[-3,3,1,0],fibonacci:[-9,-3,-3,-3],hooke:[-5,-5,-4,-2],pasteur:[9,2,3,4],schrodinger:[4,1,1,-1],tesla:[3,6,5,0],einstein:[-4,-1,-1,-3],curie:[3,4,7,-2],cantor:[0,0,-4,6]};
+const STY={atk:'einstein kepler halley nobel copernicus archimedes curie schrodinger fibonacci tesla',sup:'leavitt lovelace faraday turing galileo dalton mendeleev mendel gauss alhazen darwin cantor',def:'newton euclid pasteur hooke lavoisier noether watt wright'},SN={atk:'สายบุก',sup:'สายซัพพอร์ต',def:'สายตั้งรับ'},LIKE={lord:'def',loyal:'sup',rebel:'atk',spy:'def'};
+const styleOf=k=>Object.keys(STY).find(s=>STY[s].split(' ').includes(k)),fitsRole=(k,r,b=5)=>FORR[k][['lord','loyal','rebel','spy'].indexOf(r)]+(styleOf(k)==LIKE[r]?b:0);
+// rate(x,y) = the pair's own strength, about 100 for a middling pair
+const pickPair=(h,r,rate,b)=>{let o=null;for(const x of h)for(const y of h)if(x<y){const v=rate(x,y)*(r?.3:1)+(r?fitsRole(x,r,b)+fitsRole(y,r,b):0);if(!o||v>o[0])o=[v,[x,y]]}return o[1]};
 const val=c=>VAL[c.k]??5, AIM=['dismantle','steal','debate','suspend'], cn=c=>`${CN[c.k]} (${SYN[c.s]})`;
 function deck(){const o=[];for(const k in COUNT)for(let n=COUNT[k];n--;)o.push(k);return o.map((k,i)=>({k,s:SY[i%6],i}))}
 const best=(l,f)=>l.reduce((a,b)=>f(b)>f(a)?b:a), rm=(l,c)=>{const i=l.indexOf(c);if(i<0)throw Error('card not there '+c.k);l.splice(i,1);return c};
@@ -42,8 +48,17 @@ class Game{
  seen(a,t,w=1){if(!this.roles||a===t||a.role=='lord')return;if(this.late()){if(t.role!='lord')return;if(w>=.7)(this.turned??=new Set()).add(a.i)}const e=this.ev[t.i];if(w>0)(this.hitBy??=[]).push([a.i,t.i,w]);this.suspect(a.i,t.role=='lord'?w:-(w>0&&e<-.3?1:.7)*w*Math.tanh((e-.5)/1.5))
   // going after someone who went after the leader: extra trust (user rule)
   if(w>0){this.struck??=new Set();if(t.role=='lord')this.struck.add(a.i);else if(this.struck.has(t.i))this.suspect(a.i,-w)}}
- hate(a,t){if(!this.roles)return 1;const pool=[...this.roles];for(const x of this.p)if(x===a||!x.alive||x.role=='lord')pool.splice(pool.indexOf(x.role),1);   // roles still hidden from a
-  const x=Math.tanh(this.ev[t.i]/1.5),has=k=>pool.includes(k),n=this.alive().length;
+ // a player tells everyone a side (true or not). Each bot weighs the word on its own: a small push, less for the doubtful, gone when the deeds say otherwise or the story changes (sim/claim_test.js)
+ claim(i,r){const p=this.p[i],o=(this.said??={})[i];if(!this.roles||!p.alive||p.role=='lord'||!['loyal','rebel','spy'].includes(r)||o?.r==r||o?.n>2)return null;
+  this.said[i]={r,n:(o?.n||0)+1,t:this.p.map(()=>.5+this.rnd()/2)};const l=this.p.find(x=>x.role=='lord'),w=l.i!=i&&l.alive&&!this.me(l)&&this.smart(l)?this.word(l,p):null;
+  return[`${this.nm(p)} บอกทุกคนว่าเป็น ${RN[r]}`,...(w==null?[]:[r=='loyal'&&w<=-.2?`${this.nm(l)} เชื่อไว้ก่อน`:r=='loyal'?`${this.nm(l)} ยังไม่เชื่อ`:`${this.nm(l)} รับรู้แล้ว`])]}
+ word(a,t,pool){const s=this.said?.[t.i];if(!s||a===t||!this.smart(a))return 0;const e=this.ev[t.i],k=this.o.word??1;pool??=this.hidden(a);
+  if(!pool.includes(s.r))return s.r=='loyal'?.3*k:0;                                   // knows it is a lie
+  if(s.r=='loyal'&&e>=.6)return .3*k;if(s.n>1)return 0;                                // said helper, then went for the leader
+  const d=s.r=='loyal'?-.6:s.r=='rebel'?.6:pool.includes('rebel')?-.15:.5;return k*d*s.t[a.i]*(d*e<0?Math.max(0,1-Math.abs(e)/.6):1)}
+ hidden(a){const l=[...this.roles];for(const x of this.p)if(x===a||!x.alive||x.role=='lord')l.splice(l.indexOf(x.role),1);return l}
+ hate(a,t){if(!this.roles)return 1;const pool=this.hidden(a);   // roles still hidden from a
+  const x=Math.tanh((this.ev[t.i]+this.word(a,t,pool))/1.5),has=k=>pool.includes(k),n=this.alive().length;
   if(a.role=='spy'){if(t.role=='lord')return n==2?1:-1;return has('rebel')?x+.05:.6}
   if(a.role=='rebel'){if(t.role=='lord')return 1;return pool.every(k=>k=='rebel')?-1:!has('rebel')?.7:.15-x}
   if(t.role=='lord')return -1;
@@ -259,4 +274,4 @@ class Game{
  verify(){const a=[...this.d,...this.dis,...this.p.flatMap(p=>[...p.hand,...Object.values(p.eq),...p.judge,...p.down])];if(a.length!=112||new Set(a.map(c=>c.i)).size!=112)throw Error('cards '+a.length);for(const p of this.p)if(p.life>p.max||p.alive&&p.life<1||Object.entries(p.eq).some(([s,c])=>SLOT[c.k]!=s))throw Error('state')}
  async play(cap=600){let i=this.roles?this.roles.indexOf('lord'):this.o.first??this.rnd()*this.p.length|0;try{while(this.turns<cap){if(this.p[i].alive){await this.turn(this.p[i]);this.sound();this.o.check&&this.verify()}i=(i+1)%this.p.length}}catch(e){if(!(e instanceof Over))throw e;if(this.stop)return null;this.o.check&&this.verify();return this.win?this.win.seats[0]:this.p.find(p=>p.alive).i}return null}
 }
-if(typeof module!='undefined')module.exports={ROLES,RN,Game,CH,SY,COUNT,CN,SLOT,TRICKS,WEAP,Over};
+if(typeof module!='undefined')module.exports={pickPair,fitsRole,styleOf,LIKE,SN,ROLES,RN,Game,CH,SY,COUNT,CN,SLOT,TRICKS,WEAP,Over};

@@ -14,3 +14,10 @@ const {Game}=require('../play_engine.js'),A=require('assert');const card=(k,s,i)
   A.ok(await run(null,'press')>0);A.ok(await run('compass','press')<0)}   // taking the leader's weapon looks hostile, giving a longer one in return does not
  let peeks=0;const g=new Game([['newton','dalton'],['watt','galileo']],{human:0,ask:async s=>{if(s.title.includes('กล้องโทรทรรศน์'))peeks++;return s.t=='player'?s.list[0]:s.t=='opts'?s.opts[0][1]:s.min?s.cards.slice(0,s.min):null}});
  g.p[0].eq.weapon=card('telescope','phy',901);const c=card('A','ast',902);g.p[0].hand=[c];await g.do(g.p[0],['A',c]);A.equal(peeks,1);console.log('save tests passed')})().catch(e=>{console.error(e);process.exit(1)});
+// what a player says about their own side (claim)
+(()=>{const {Game,RN}=require('../play_engine.js'),A=require('assert'),N=()=>new Game([['newton','hooke'],['darwin','mendel'],['curie','gauss'],['tesla','watt'],['nobel','cantor']],{bot:'smart',human:1,roles:['lord','loyal','rebel','rebel','spy'],rnd:()=>.5});
+ let g=N(),h=g.hate(g.p[0],g.p[1]),r=g.hate(g.p[2],g.p[1]);A(g.claim(1,'loyal').at(-1).includes('เชื่อไว้ก่อน'));A(g.hate(g.p[0],g.p[1])<h-.1,'leader goes easier');A(g.hate(g.p[2],g.p[1])>r+.1,'rebels go harder');
+ A.equal(g.claim(1,'loyal'),null);A.equal(g.claim(0,'rebel'),null);A.equal(g.claim(1,'lord'),null);A.equal(g.claim(1,'__proto__'),null);
+ g.ev[1]=1;const lie=g.hate(g.p[0],g.p[1]);A(lie>Math.tanh(1/1.5),'caught lying');
+ g=N();g.claim(1,'rebel');A(g.hate(g.p[2],g.p[1])<.15,'a rebel holds back');g.claim(1,'loyal');A.equal(g.word(g.p[0],g.p[1]),0,'changed the story');g.claim(1,'spy');A.equal(g.claim(1,'loyal'),null,'three times at most');
+ g=N();g.claim(2,'loyal');A(g.word(g.p[1],g.p[2])>0,'the only helper knows it is a lie');console.log('claim tests passed')})();

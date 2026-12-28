@@ -1,0 +1,6 @@
+// node sim/pick_test.js <players> [seconds] : same hands, bots pick by pair strength only, by role points, or by role points plus style. One seat per role changes at a time ("alone"), then everyone ("all")
+const E=require('../play_engine.js'),{Game,CH,ROLES}=E,R=require('../room/data.json').R,n=+process.argv[2]||5,S=+process.argv[3]||45,sh=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rate=(x,y)=>{const r=R[x+'+'+y];return r[1]+r[3]},P=[(h,r)=>E.pickPair(h,null,rate),(h,r)=>E.pickPair(h,r,rate,0),(h,r)=>E.pickPair(h,r,rate,5)],N=['old','points','points+style'];
+(async()=>{const end=Date.now()+S*1e3,W=P.map(()=>({lord:0,rebel:0,spy:0})),L=P.map(()=>[0,0]);let G=0;while(Date.now()<end){const k=sh(Object.keys(CH)),r=sh([...ROLES[n]]);G++;
+ for(let v=0;v<3;v++){const s=r.map((q,i)=>P[v](k.slice(4*i,4*i+4).sort(),q));s.forEach((c,i)=>c.forEach(x=>{L[v][1]++;L[v][0]+=E.styleOf(x)==E.LIKE[r[i]]}));const g=new Game(s,{bot:'smart',roles:r});await g.play(600);const x=g.win?.roles||[];W[v][x.includes('lord')?'lord':x.includes('rebel')?'rebel':'spy']++}}
+console.log(n,'games',G,'+-'+(50/Math.sqrt(G)).toFixed(1),W.map((w,v)=>`${N[v]}: lord ${(100*w.lord/G).toFixed(1)} rebel ${(100*w.rebel/G).toFixed(1)} spy ${(100*w.spy/G).toFixed(1)} style ${(100*L[v][0]/L[v][1]).toFixed(0)}%`).join(' | '))})();

@@ -26,7 +26,7 @@ function room(){const M=$('#start');
  <p id="rerr" role="alert"></p><div>${H?`<button class="b go" id="rstart" ${n<2?'disabled':''}>เริ่มเกม</button>`:`<p>รอ ${hn} กดเริ่ม</p>`} <button class="b" id="tohome">กติกา</button> <button class="b" id="rleave">ออกจากห้อง</button></div></div>`}
 // own seat becomes 0, the rest follow in turn order
 function build(v){const n=v.p.length,rot=i=>(i-v.me+n)%n,G=Object.create(Game.prototype),nm=v.names.map((_,j)=>v.names[(j+v.me)%n]);
- Object.assign(G,{o:{names:nm},human:0,roles:v.roles?[1]:null,now:v.now==null?null:rot(v.now),d:Array(v.dn),dis:Array(v.xn),left:v.left,n,me_:v.me,rot});
+ Object.assign(G,{o:{names:nm},human:0,roles:v.roles?[1]:null,now:v.now==null?null:rot(v.now),d:Array(v.dn),dis:Array(v.xn),left:v.left,n,me_:v.me,rot});G.said={};v.said?.forEach((r,i)=>{if(r)G.said[rot(i)]={r}});
  G.p=v.p.map((_,j)=>{const q=v.p[(j+v.me)%n];return Object.assign(Object.create(Player.prototype),q,{i:j,f:q.ch.flatMap(c=>CH[c].slice(1)),hand:Array.isArray(q.hand)?q.hand:Array(q.hand).fill(0),down:Array.isArray(q.down)?q.down:Array(q.down).fill(0)})});return G}
 function wantOf(a){const w={...a},s=i=>g.p[g.rot(i)],hc=new Map(g.p[0].hand.map(c=>[c.i,c])),C=c=>hc.get(c.i)||c,id=a.id,go=v=>{if(want!==w)return;want=null;sel=[];draw();post({do:'answer',id,v}).then(r=>{if(r.err)want||take(S)})},abs=p=>(p.i+g.me_)%g.n;
  if(a.show)w.show=a.show.map(C);if(a.cards){const m=new Map((w.show||[]).map(c=>[c.i,c]));w.cards=a.cards.map(c=>m.get(c.i)||C(c))}if(a.who!=null)w.who=s(a.who);if(a.take!=null)w.take=s(a.take);if(a.list)w.list=a.list.map(s);
@@ -52,4 +52,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id=='rpick'){stop();post({do:'pick',v:mine})}else if(b.id=='rstart'){stop();post({do:'start'})}else if(b.id=='re'){stop();post({do:'lobby'})}
  else if(b.id=='rleave'){stop();$('#dlg').open&&$('#dlg').close();post({do:'leave'}).then(out)}else if(b.id=='rstop'){stop();$('#dlg').close();post({do:'lobby'})}
  else if(b.id=='quit'){stop();dlg(`<h2>ออกจากเกม</h2><p>ถ้าออก บอทจะเล่นแทนคุณจนจบ</p><p><button class="b" style="color:inherit;border-color:currentColor" id="rleave">ออกจากห้อง</button> ${S?.host==S?.you?'<button class="b" style="color:inherit;border-color:currentColor" id="rstop">หยุดเกม พาทุกคนกลับห้องรอ</button>':''}</p>`)}},true);
-const room0=room;room=function(){room0();$('#start').insertAdjacentHTML('afterbegin',LBTN);setBtns();flush()};goto_('start');room();if(T){tip=true;connect()}
+const room0=room;room=function(){room0();$('#start').insertAdjacentHTML('afterbegin',LBTN);setBtns();fitMarks(S?.deal?S.role:null);flush()};tell=r=>post({do:'claim',v:r});goto_('start');room();if(T){tip=true;connect()}
