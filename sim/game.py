@@ -24,8 +24,10 @@ if BAL and not os.environ.get('ARTISTS'):
 # extra text on fragile characters: while 3+ players are left, others count +1 distance to them
 FAR=set((os.environ.get('FAR') or 'einstein curie lovelace archimedes gauss faraday noether leavitt mendeleev schrodinger euclid dalton turing').split()) if BAL else set()
 GUESS=4
+PAS=[int(x) for x in os.environ.get('PAS','2,1').split(',')]   # Pasteur: cards drawn for one bio card, lab distance
+if PAS[1] and BAL: FAR.add('pasteur')
 START=int(os.environ.get('START','0'))
-LIFE=os.environ.get('LIFE','sum')
+LIFE=os.environ.get('LIFE','max')
 SLOT={**{w:'weapon' for w in WEAP},'cage':'armour','flask':'armour','beagle':'far','rocket':'near'}
 TOOLS=['press']*2+['microscope','vacuum','compass','kite','coil','claw','babbage','telescope']+['cage']*2+['flask']+['beagle']*3+['rocket']*3
 TRICKS=dict(dismantle=6,steal=5,grant=4,negate=4,debate=3,revolt=3,suspend=3,oral=2,meeting=2,joint=2,prize=1,bomb=1)
@@ -39,7 +41,7 @@ class Over(Exception): pass
 class P:
     def __init__(s,i,chars):
         s.i=i; s.ch=set(chars); s.names=chars; s.f={f for c in chars for f in CH[c][1:]}
-        s.max=sum(CH[c][0] for c in chars)-3 if LIFE=='sum' else sum(CH[c][0] for c in chars)//2; s.life=s.max; s.hand=[]; s.eq={}; s.judge=[]; s.imm=set(); s.back=[]; s.down=[]; s.alive=True; s.pri=False; s.lv=s.fa=0; s.once=set()
+        s.max=sum(CH[c][0] for c in chars)-3 if LIFE=='sum' else max(CH[c][0] for c in chars); s.life=s.max; s.hand=[]; s.eq={}; s.judge=[]; s.imm=set(); s.back=[]; s.down=[]; s.alive=True; s.pri=False; s.lv=s.fa=0; s.once=set()
 class Game:
     def __init__(g,seats,seed,bot='rand',log=False,check=False):
         g.r=random.Random(seed); g.d=deck(); g.r.shuffle(g.d); g.dis=[]; g.p=[P(i,c) for i,c in enumerate(seats)]
@@ -88,7 +90,7 @@ class Game:
             h=[c for c in p.hand if c[0]=='H']
             if not h: return g.die(p)
             g.drop(p,h[0]); p.life+=1; g.say('save',p.i,p.life)
-        if 'curie' in BAL and 'curie' in p.ch and why!='curie' and 'curie' not in p.once: p.once.add('curie'); g.draw(p,2+(not p.hand))
+        if 'curie' in BAL and 'curie' in p.ch and why!='curie' and 'curie' not in p.once: p.once.add('curie'); g.draw(p,2)
         if 'vangogh' in BAL and 'vangogh' in p.ch: g.draw(p,1)
         if 'hooke' in p.ch and not('hooke' in BAL and('hooke' in p.once or why=='curie')): p.once.add('hooke'); g.draw(p,n+('hooke' in BAL and len(p.hand)<2)); g.use['hooke']+=1
     def die(g,p):
@@ -113,7 +115,7 @@ class Game:
             c=g.flip(b,'newton'); g.use['newton_try']+=1
             if c:
                 if c[1] in(('phy','ast') if 'newton' in BAL and 'art' not in SY else('phy','art')): b.hand.append(c); g.use['newton']+=1; return True
-                g.dis.append(c)
+                (b.hand if 'newton' in BAL else g.dis).append(c)
         if 'armour' in b.eq and b.eq['armour'][0]=='cage' and not ign:
             c=g.flip(b,'cage')
             if c:
@@ -131,7 +133,9 @@ class Game:
         returned=False
         for b in ts:
             if not b.alive or not a.alive: continue
-            ok=True; push=0; left=need
+            ok=True; push=0; left=max(need,2 if w=='microscope' else 1)
+            if w=='telescope' and b.hand:                   # look at one card, a blocking card is thrown away
+                c=g.r.choice(b.hand); c[0]=='P' and g.drop(b,c)
             while left:
                 k=g.block(a,b,w=='microscope')
                 if not k: ok=False; break
@@ -139,24 +143,26 @@ class Game:
                 if left==0 and k is not True and push<2:       # แก้กลับ
                     h=[c for c in a.hand if c[1]==k[1]]
                     if h and g.yes(a,.5): c=min(h,key=val); g.drop(a,c); push+=1; left=1; g.use['push']+=1; g.say('push',a.i,c)
-            if ok and w=='claw' and len(a.hand)>=2 and g.yes(a,.5) and(not g.smart(a) or len(a.hand)>=4 or b.life==1):
-                for c in g.worst(a,2): g.drop(a,c)
+            if ok and w=='claw' and a.hand and g.yes(a,.5) and(not g.smart(a) or len(a.hand)>=2 or b.life==1):
+                for c in g.worst(a,1): g.drop(a,c)
                 ok=False; g.say('claw',a.i)
             if ok:
                 g.say('blocked',b.i)
-                if 'copernicus' in BAL and 'copernicus' in a.ch: g.draw(a,1+(len(a.hand)<3))
+                if 'copernicus' in BAL and 'copernicus' in a.ch: g.draw(a,2)
                 if 'einstein' in BAL and 'einstein' in a.ch and len(a.hand)<3: g.draw(a,1)
-                if 'halley' in BAL and 'halley' in a.ch and cards and not returned and 'halley' not in a.once: a.once.add('halley'); a.shots=max(0,a.shots-1)
+                if 'halley' in BAL and 'halley' in a.ch and cards and not returned and 'halley' not in a.once: a.once.add('halley'); a.shots=max(0,a.shots-1); g.draw(a,1)
                 if 'halley' in a.ch and not returned:
                     for c in cards:
                         if c in g.dis: g.dis.remove(c); (a.hand if 'halley' in BAL else a.back).append(c); returned=True
                     g.use['halley']+=returned
                 continue
-            n=1+extra+(w=='vacuum' and not b.hand)
+            n=1+extra+(w=='vacuum' and len(b.hand)<2)
             if w=='kite':
                 c=g.flip(a,'kite')
                 if c: g.dis.append(c); n+=c[1]=='phy'
-            if w=='coil' and b.eq: s=g.r.choice(list(b.eq)); g.dis.append(b.eq.pop(s))
+            if w=='coil':
+                if b.eq: s=g.r.choice(list(b.eq)); g.dis.append(b.eq.pop(s))
+                elif b.hand: g.drop(b,g.r.choice(b.hand))
             l=g.alive(); j=l.index(b); nb=[x for x in {l[j-1],l[(j+1)%len(l)]} if x is not b and x is not a]; nb.sort(key=lambda x:x.i)
             g.hurt(b,n,why)
             if 'curie' in BAL and 'curie' in b.ch:              # radiation: whoever hits curie may lose 1
@@ -182,10 +188,9 @@ class Game:
     def immune(g,t,kind,src=None):
         if 'pasteur' in t.ch and t is not src:
             if kind in t.imm:
-                g.use['pasteur']+=1; 'pasteur' in BAL and g.draw(t,1); return True
+                g.use['pasteur']+=1; return True
             t.imm.add(kind)
-            if 'pasteur' in BAL: g.draw(t,1+(len(t.hand)<2))
-            if 'pasteur' in BAL: t.mem=(getattr(t,'mem',[])+[kind])[-99:]; t.imm=set(t.mem)
+            if 'pasteur' in BAL: t.imm={kind}               # only the latest kind
         return False
     def take(g,t,a,steal):
         opts=[('h',None)]*bool(t.hand)+[('e',s) for s in t.eq]+([('j',c) for c in t.judge] if t is a else [])
@@ -218,16 +223,16 @@ class Game:
                 if 'armour' in x.eq and x.eq['armour'][0]=='flask' or g.immune(x,kind) or g.negated(a,x,kind,True): continue
                 if not g.respond(x,g.isA if kind=='revolt' else g.isP,kind): g.hurt(x,1,kind)
         elif kind=='meeting':
-            o=[c for c in(g.pop() for _ in range(len(O)+1)) if c]
+            o=[c for c in(g.pop() for _ in range(len(O)+2)) if c]
             for x in [a]+O:
                 if o: c=max(o,key=val) if g.smart(x) else g.r.choice(o); o.remove(c); x.hand.append(c)
-            g.dis+=o
+            a.hand+=o                                       # one more than people: the last one is the player's too
         elif kind=='prize':
             for x in [a]+O: x.life=min(x.max,x.life+1)
     def usetrick(g,a,c,t):
         k=c[0]
         if c in a.hand: a.hand.remove(c)
-        if k=='bomb': a.judge.append(c); g.say('trick',a.i,k,None); return
+        if k=='bomb': g.alive(a.i+1)[0].judge.append(c); g.say('trick',a.i,k,None); return
         if k=='suspend':
             g.say('trick',a.i,k,t.i)
             if g.immune(t,k) or g.negated(a,t,k,True): g.dis.append(c)
@@ -264,9 +269,10 @@ class Game:
             if k in TRICKS and k!='negate':
                 if k in('dismantle','steal','debate','suspend') and not g.targets(a,k): continue
                 o.append(('K',c))
-        if w=='compass' and can and near and len(a.hand)>=2: o.append(('two',None))
+        if w=='compass' and can and near and a.hand: o.append(('two',None))
         if 'archimedes' in a.ch and (can and O if 'archimedes' in BAL else near) and(a.eq or any(c[0] in SLOT for c in a.hand)): o.append(('lever',None))
         if 'darwin' in a.ch and not a.dar and a.hand: o.append(('darwin',None))
+        if 'pasteur' in a.ch and 'pasteur' in BAL and 'pasteur' not in a.once and any(c[1]=='bio' for c in a.hand): o.append(('pasteur',None))
         if 'nobel' in a.ch and 'nobel' not in a.once and a.hand and near: o.append(('nobel',None))
         if 'curie' in a.ch and not a.cur and a.life>(a.max-1 if 'curie' in BAL else 1): o.append(('curie',None))
         if 'mendeleev' in a.ch and 'mendeleev' not in BAL and not a.men: o.append(('mendeleev',None))
@@ -281,10 +287,11 @@ class Game:
             if k=='T': return 80 if SLOT[c[0]] not in a.eq else(0 if 'davinci' not in a.ch else 40)
             if k=='curie': return 90 if a.life>=3 or(a.life==2 and any(c[0]=='H' for c in a.hand)) else 0
             if k=='tesla': return 78 if any(set(t.eq)-set(a.eq) for t in g.p if t.alive and t is not a) else 0
-            if k=='K': return dict(grant=92,joint=88,steal=75,dismantle=74,suspend=72,revolt=58,oral=58,meeting=50,prize=45 if a.life<a.max else 0,bomb=0,debate=54 if sum(g.isA(a,c) for c in a.hand)>=2 else 0)[c[0]]
+            if k=='K': return dict(grant=92,joint=88,steal=75,dismantle=74,suspend=72,revolt=58,oral=58,meeting=85,prize=45 if a.life<a.max else 0,bomb=56,debate=54 if sum(g.isA(a,c) for c in a.hand)>=2 else 0)[c[0]]
             if k=='A': return 65 if c[0]=='A' else 35 if sum(q[0]=='P' for q in a.hand)>=(1 if 'schrodinger' in BAL else 2) else 0
             if k=='lever': return(66 if 'archimedes' in BAL else 56) if any(c[0] in SLOT for c in a.hand) else 0
-            if k=='two': return 40 if len(a.hand)>=4 else 0
+            if k=='two': return 40 if min(val(c) for c in a.hand)<=6 else 0
+            if k=='pasteur': return 70 if a.life<a.max else 64
             if k=='nobel': return 45 if min(val(c) for c in a.hand)<=6 else 0
             if k=='darwin': return 30 if sum(val(c)<=5 for c in a.hand)>=1 else 0
         b=max(o,key=lambda x:(s(x),g.r.random())); return b if s(b)>0 else None
@@ -294,13 +301,14 @@ class Game:
             O=[t for t in g.p if t.alive and t is not a]; near=[t for t in O if g.dist(a,t)<=g.rng(a)]
             ts=O if k=='A' and 'copernicus' in a.ch and not a.cop else near; t=g.pick(a,ts)
             if t not in near: a.cop=True; g.use['copernicus']+=1; 'copernicus' in BAL and g.draw(a,1)
-            cs=[c] if k=='A' else g.worst(a,2)
+            cs=[c] if k=='A' else g.worst(a,1)
             if k=='A' and c[0]=='P': g.use['schrodinger']+=1; 'schrodinger' in BAL and g.draw(a,1)
             for q in cs: g.drop(a,q)
             a.shots+=1; T=[t]
-            if g.weapon(a)=='babbage' and not a.hand: e=[q for q in near if q is not t]; g.r.shuffle(e); T+=e[:2]
+            if g.weapon(a)=='babbage': e=[q for q in near if q is not t]; g.r.shuffle(e); T+=e[:1]
             g.attack(a,T,cs)
-        elif k=='H': g.drop(a,c); a.life+=1; g.say('heal',a.i,a.life)
+        elif k=='H':
+            g.drop(a,c); a.life+=1; g.say('heal',a.i,a.life)
         elif k=='T':
             a.hand.remove(c); s=SLOT[c[0]]; new=s not in a.eq
             if s in a.eq: g.dis.append(a.eq[s])
@@ -321,7 +329,9 @@ class Game:
             a.shots+='archimedes' in BAL; g.use['archimedes']+=1; g.attack(a,[t],[],need=2,why='lever'); 'archimedes' in BAL and a.alive and g.draw(a,3)
         else:
             played=False; g.say('skill',a.i,k)
-            if k=='nobel':
+            if k=='pasteur':
+                a.once.add(k); h=[q for q in a.hand if q[1]=='bio']; g.drop(a,min(h,key=val) if g.smart(a) else g.r.choice(h)); a.life=min(a.max,a.life+1); g.draw(a,PAS[0])
+            elif k=='nobel':
                 a.once.add(k); g.use[k]+=1; ts=[t for t in g.p if t.alive and t is not a and g.dist(a,t)<=g.rng(a)]; t=g.pick(a,ts); g.drop(a,g.worst(a,1)[0])
                 c=g.flip(a,'nobel')
                 if c: g.dis.append(c); g.hurt(t,1,'nobel') if c[1] in BOOM else g.draw(a,1)
@@ -329,7 +339,7 @@ class Game:
                 a.dar=True; h=[q for q in a.hand if val(q)<=5] if g.smart(a) else g.r.sample(a.hand,g.r.randint(1,len(a.hand)))
                 if 'darwin' in BAL: h=sorted(h,key=val)[:4]
                 for q in h: g.drop(a,q)
-                g.draw(a,len(h)+('darwin' in BAL)*max(0,len(h)-2)); g.use[k]+=1
+                g.draw(a,len(h)+('darwin' in BAL)); g.use[k]+=1
             elif k=='curie': a.cur=True; g.hurt(a,1,'curie'); a.alive and g.draw(a,3 if 'curie' in BAL else 2); g.use[k]+=1
             elif k=='mendeleev':
                 a.men=True; g.use['mendeleev_try']+=1
@@ -360,7 +370,7 @@ class Game:
         if a.back: a.hand+=a.back; a.back=[]
         if 'galileo' in a.ch: a.seen=g.r.choice([x for x in g.p if x.alive and x is not a]).i; g.use['galileo']+=1
         if 'alhazen' in BAL and 'alhazen' in a.ch:
-            c=g.flip(a,'alhazen'); c and(a.hand if c[1] in('phy','ast','mat','bio') else g.dis).append(c)
+            c=g.flip(a,'alhazen'); c and(a.hand if c[1]!='eng' else g.dis).append(c)
         if 'mendeleev' in BAL and 'mendeleev' in a.ch:       # names GUESS symbols, turns 2 cards from the BOTTOM (gauss cannot see them)
             got=0; said=g.r.sample(SY,GUESS)
             for _ in range(2):
@@ -378,15 +388,11 @@ class Game:
             else: g.draw(a,TUR[1])
         if 'gauss' in a.ch and len(g.d)>=3:
             t=[g.d.pop() for _ in range(3)]; g.use['gauss']+=1
-            if g.smart(a):
-                t.sort(key=val)                          # best on top
-                sus=any(c[0]=='suspend' for c in a.judge); own=[c for c in t if c[1] in a.f]
-                if sus and own: t.remove(own[0]); t.append(own[0])
+            if g.smart(a): t.sort(key=val)               # best last
             else: g.r.shuffle(t)
-            if 'gauss' in BAL:
-                a.hand.append(t.pop())
-                if len(a.hand)<4 and t: a.hand.append(t.pop())
-            g.d+=t
+            a.hand.append(t.pop())
+            if len(a.hand)<3: a.hand.append(t.pop())
+            g.dis+=t                                     # the rest go to the discard pile
         skip=False
         for c in a.judge[::-1]:
             a.judge.remove(c)
@@ -409,7 +415,6 @@ class Game:
             if z: c=max(z,key=val) if g.smart(a) else g.r.choice(z); g.dis.remove(c); a.hand.append(c); n=1; g.use['michelangelo']+=1
         got=g.draw(a,n)
         if 'mendel' in a.ch and len(got)==2 and got[0][1]==got[1][1]: g.draw(a,5 if 'mendel' in BAL else 1); g.use['mendel']+=1
-        if 'gauss' in a.ch and g.d and n==2: a.top=g.d[-1] if g.smart(a) and not skip else None
         if 'dalton' in a.ch: g.draw(a,1); g.use['dalton']+=1
         a.m0=len(a.hand)
         if not skip:
@@ -424,12 +429,12 @@ class Game:
             h=[c for c in a.hand if c[0] in TRICKS and c[0] not in('negate','bomb')]
             if h and g.yes(a,.85 if 'lovelace' in BAL else .5): c=g.r.choice(h); a.hand.remove(c); a.down=[c]
             elif not h and 'lovelace' in BAL: g.draw(a,2)
-        if 'watt' in BAL and 'watt' in a.ch and len(a.hand)<4: g.draw(a,1+(len(a.hand)<3))
+        if 'watt' in BAL and 'watt' in a.ch and len(a.hand)<4: g.draw(a,min(3,4-len(a.hand)))
         if 'lavoisier' in a.ch and len(a.hand)<a.m0: g.use['lavoisier']+=1; g.draw(a,min(2,a.m0-len(a.hand)))
         if 'euclid' in BAL and 'euclid' in a.ch and len(a.hand)<3: g.draw(a,2)
         if 'cantor' in BAL and 'cantor' in a.ch and len(a.hand)<3: g.draw(a,2)
         if 'turing' in a.ch and len(a.hand)<TUR[2]: g.draw(a,TUR[3])
-        if 'archimedes' in BAL and 'archimedes' in a.ch and not a.eq: g.draw(a,2+(len(a.hand)<2))
+        if 'archimedes' in BAL and 'archimedes' in a.ch and not a.eq: g.draw(a,2+(len(a.hand)<3))
         if 'wright' in BAL and 'wright' in a.ch and len(a.hand)<3: g.draw(a,1+(len(a.hand)<2))
         if 'cantor' in a.ch:
             g.use['cantor']+=len(a.hand)>a.life

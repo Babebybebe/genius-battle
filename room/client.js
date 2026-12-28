@@ -1,6 +1,7 @@
 // Room page: replaces the solo start screen, and feeds the same table from the server. Loaded after the page's own script.
 document.title='อัจฉริยะเดือด ห้องออฟฟิศ';let S=null,T=null,ES=null,mine=[],err='',askAt=0,lost=false;try{T=sessionStorage.getItem('genius-room')||localStorage.getItem('genius-room')}catch{}
 const post=async b=>{try{const r=await(await fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,t:T})})).json();err=r.err||'';if(r.out){if(stale(r.v))return r;out()}else if(err)note();return r}catch{err='ต่อกับเครื่องเปิดห้องไม่ได้';note();return{err}}};
+let bugs=0;const bug=v=>{if(T&&bugs++<20)fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({do:'bug',t:T,v:String(v)})}).catch(()=>{})};addEventListener('error',e=>bug(e.message+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>bug(e.reason?.stack||e.reason));   // page errors go to the host's game log
 const keep=t=>{T=t;try{t?localStorage.setItem('genius-room',t):localStorage.removeItem('genius-room')}catch{}};
 const stale=v=>{if(!v||!window.VER||v==VER)return false;try{if(sessionStorage.getItem('genius-ver')==v)return false;sessionStorage.setItem('genius-ver',v)}catch{return false}location.reload();return true};
 function out(){$('#pops').innerHTML='';keep(null);ES?.close();ES=null;S=null;g=null;want=null;goto_('start');room()}

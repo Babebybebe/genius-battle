@@ -13,6 +13,10 @@
 !/play_test.js
 !/play_roles_test.js
 !/play.py
+!/voices.py
+!/voice/
+/voice/*
+!/voice/words.json
 !/web.py
 !/web_template.html
 !/skill_sources.py
@@ -23,6 +27,7 @@
 !/art.py
 !/art_deck.py
 !/room/
+/room/logs/
 !/art/
 /art/*
 !/art/p_*.jpg
@@ -38,6 +43,8 @@
 !/sim/pairs-goal30.json
 !/sim/pairs-goal30b.json
 !/sim/one.py
+!/sim/pairs-goalcards.json
+!/sim/cardvalue.py
 !/sim/pairs.py
 !/sim/goal.py
 !/sim/winrate-30.csv

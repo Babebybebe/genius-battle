@@ -6,6 +6,11 @@ const PORT=+process.argv[2]||8080,BIND=process.argv[3]||'0.0.0.0',FAST=+process.
 const raw=fs.readFileSync(path.join(__dirname,'page.html'),'utf8'),VER=crypto.createHash('sha1').update(raw).digest('hex').slice(0,12),page=zlib.gzipSync(raw.replace('</body>',()=>`<script>window.VER='${VER}'</script></body>`)),tag=`"${VER}"`;   // open pages compare VER and reload themselves after an update
 const clean=t=>String(t||'').replace(/[<>&"'`\p{C}]/gu,'').trim().slice(0,14),shuffle=l=>{for(let i=l.length;i>1;){const j=crypto.randomInt(i--);[l[i],l[j]]=[l[j],l[i]]}return l};
 let people=[],ph='lobby',set={bots:2,mode:'r',lv:'smart',sp:1800},seats=[],roles=null,g=null,pend=null,askId=0,shown=null,result=null,pickEnd=0,pickT=null,lead=-1,picker=null;
+// every game is written to room/logs (this computer only, never on GitHub): what was played, what each person could choose, how long they took
+const LOGS=process.env.ROOM_LOGS||path.join(__dirname,'logs');let logF=null;
+const c_=c=>c&&c.k?c.k+':'+c.s:c??null,rec=(e,o={})=>{if(!logF)return;try{fs.appendFileSync(logF,JSON.stringify({at:new Date().toLocaleTimeString('en-GB'),e,...o})+'\n')}catch(x){console.log('log: '+x.message);logF=null}};
+const table=()=>(g?.p||[]).map(p=>({n:g.o.names[p.i],life:p.life,max:p.max,alive:p.alive,hand:p.hand.map(c_),eq:Object.values(p.eq).filter(Boolean).map(c_),judge:p.judge.map(c_)}));
+const pickd=(s,r)=>r==null?null:Array.isArray(r)?s.t=='act'?[r[0],c_(r[1])]:r.map(c_):r.hand?g?.o.names[r.i]:c_(r);
 const host=()=>people.find(p=>p.on)||people[0],size=()=>Math.min(MAX,people.length+set.bots),at=i=>people.find(p=>p.seat===i);
 const count=l=>['lord','loyal','rebel','spy'].map(k=>[k,l.filter(x=>x==k).length]).filter(x=>x[1]).map(([k,n])=>`${RN[k]} ${n}`).join(' · ');
 const auto=s=>s.t=='act'?-1:s.t=='cards'?(s.skip||!s.max?null:[...s.cards].slice(0,s.min).map(c=>c.i)):s.t=='player'?(s.cancel?null:s.list[0].i):s.multi?[...Array(s.multi).keys()]:s.take?0:s.opts.length-1;
@@ -20,7 +25,7 @@ function answer(v){const q=pend,r=value(q.s,v);if(r===undefined&&!(q.s.t=='opts'
 const spec=q=>{const s=q.s,o={id:q.id,left:q.end-Date.now(),t:s.t,title:s.title,help:s.help,ok:s.ok,skip:s.skip,no:s.no,min:s.min,max:s.max,pool:s.pool,cancel:s.cancel,multi:s.multi};
  if(s.cards)o.cards=s.cards;if(s.show)o.show=s.show;if(s.who)o.who=s.who.i;if(s.take)o.take=s.take.i;if(s.list)o.list=s.list.map(p=>p.i);if(s.acts)o.acts=s.acts.map(([k,c])=>[k,c?.i]);if(s.opts)o.opts=s.opts.map(x=>[x[0],s.take?x[1]:null]);return o};
 function view(me){const v=me.seat;if(!g||v==null)return null;const end=ph=='end';
- return{me:v,now:g.now,roles:!!g.roles,left:g.roles?count(g.p.filter(p=>p.alive).map(p=>p.role)):null,dn:g.d.length,xn:g.dis.length,names:g.o.names,shown,log:me.log.slice(-14),
+ return{me:v,now:g.now,roles:!!g.roles,left:g.roles?count(g.p.filter(p=>p.alive).map(p=>p.role)):null,dn:g.d.length,xn:g.dis.length,names:g.o.names,shown,log:me.log.slice(-40),
   p:g.p.map(p=>({ch:p.ch,life:p.life,max:p.max,alive:p.alive,eq:p.eq,judge:p.judge,shots:p.shots,tn:p.tn,hand:p.i==v?p.hand:p.hand.length,down:p.i==v?p.down:p.down.length,role:g.roles&&(p.i==v||p.role=='lord'||!p.alive||end)?p.role:null,bot:!g.human.has(p.i)}))}}
 function snap(me,say){const h=host(),o={ph,v:VER,you:me.id,host:h?.id,people:people.map(p=>({id:p.id,n:p.n,on:p.on,ok:!!p.pick,seat:p.seat})),set,size:size(),urls:urls()};
  if(ph=='deal'&&me.deal)Object.assign(o,{deal:me.deal,pick:me.pick,role:roles?.[me.seat]||null,roles:roles&&count(roles),first:picker?.id,lead:lead<0?null:{n:at(lead)?.n||seats[lead]?.n,me:me.seat===lead,ch:at(lead)?at(lead).pick:seats[lead]?.ch},left:pickEnd-Date.now()});
@@ -28,10 +33,10 @@ function snap(me,say){const h=host(),o={ph,v:VER,you:me.id,host:h?.id,people:peo
  return o}
 const send=(p,say)=>{for(const r of p.sse)r.write('data: '+JSON.stringify(snap(p,say))+'\n\n')},all=()=>people.forEach(p=>send(p));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function tick(t,m){t=t.replace(/ +/g,' ').trim();if(m.card)shown=m.card;if(m.turn)shown=null;
+async function tick(t,m){t=t.replace(/ +/g,' ').trim();if(m.card)shown=m.card;if(m.turn)shown=null;rec('say',{t,fx:m.fx,own:m.own?.t.replace(/ +/g,' ').trim(),...(m.turn?{table:table()}:{})});
  for(const p of people){if(p.seat==null||m.only&&!m.only.includes(p.seat))continue;const own=m.own?.to.includes(p.seat),s={t:own?m.own.t.replace(/ +/g,' ').trim():t,m:{...m,own:undefined,only:undefined,card:own?m.own.card:m.card,got:p.seat===m.a?m.got:null}};p.log.push(s.t+(m.fx?'\n'+m.fx:''));p.log=p.log.slice(-40);send(p,s)}
  const big=!m.turn&&(m.card||m.cards||m.kit||m.b!=null&&m.b!=m.a||m.hit!=null||skills.some(k=>t.includes(k)));await wait(FAST||(big?set.sp:set.sp*.35))}
-function ask(s,p){return new Promise(done=>{const who=at(p.i),ms=who?.afk?20e3:THINK;pend={id:++askId,i:p.i,s,done,end:Date.now()+ms};
+function ask(s,p){return new Promise(done_=>{const who=at(p.i),ms=who?.afk?20e3:THINK,t0=Date.now(),real=g.human.has(p.i),n=g.o.names[p.i],done=r=>{if(real)rec('choose',{n,title:s.title,t:s.t,from:s.t=='act'?s.acts.map(a=>[a[0],c_(a[1])]):s.t=='player'?s.list.map(x=>g?.o.names[x.i]):s.t=='opts'?s.opts.map(o=>o[0]):s.cards.map(c_),got:pickd(s,r),sec:Math.round((Date.now()-t0)/100)/10,timeout:Date.now()-t0>=ms-50||undefined});done_(r)};pend={id:++askId,i:p.i,s,done,end:Date.now()+ms};
  if(!g.human.has(p.i)||g.stop)return answer(auto(s));pend.to=setTimeout(()=>{if(who)who.afk=1;answer(auto(s))},ms);all()})}
 function start(){const n=size();if(n<2)return 'ต้องมีอย่างน้อย 2 ที่นั่ง เพิ่มบอทหรือรอเพื่อน';const order=shuffle([...Array(n).keys()]),deck=shuffle(Object.keys(CH));roles=n>=4&&set.mode=='r'?shuffle([...ROLES[n]]):null;
  seats=Array(n).fill(null);people.forEach((p,i)=>{Object.assign(p,{seat:order[i],deal:deck.splice(0,4),pick:null,log:[],afk:0})});let b=0;
@@ -40,10 +45,10 @@ function start(){const n=size();if(n<2)return 'ต้องมีอย่าง
 // the leader picks first; the others may pick only when that pair is on everyone's screen
 function stage(l){picker=l;pickEnd=Date.now()+PICK;clearTimeout(pickT);pickT=setTimeout(()=>{people.forEach(p=>{if(p.deal&&!p.pick&&(!l||p===l))p.pick=p.deal.slice(0,2)});ready()},PICK);ready()}
 function ready(){if(ph!='deal')return;for(const p of people)if(p.deal&&!p.pick&&!p.on&&Date.now()-p.off>GONE)p.pick=p.deal.slice(0,2);if(picker){if(people.includes(picker)&&!picker.pick)return all();return stage(null)}if(people.some(p=>p.deal&&!p.pick))return all();clearTimeout(pickT);
- for(const p of people)if(p.deal)seats[p.seat]={n:p.n,ch:p.pick};ph='game';shown=null;result=null;
+ for(const p of people)if(p.deal)seats[p.seat]={n:p.n,ch:p.pick};ph='game';shown=null;result=null;try{fs.mkdirSync(LOGS,{recursive:true});const d=new Date(),z=x=>String(x).padStart(2,'0');logF=path.join(LOGS,`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jsonl`)}catch(x){logF=null;console.log('log: '+x.message)}rec('start',{ver:VER,set,seats:seats.map((s,i)=>({n:s.n,ch:s.ch,role:roles?.[i],bot:!at(i),deal:at(i)?.deal}))});
  const me=g=new Game(seats.map(s=>s.ch),{names:seats.map(s=>s.n),human:new Set(people.filter(p=>p.seat!=null&&(p.on||Date.now()-p.off<GONE)).map(p=>p.seat)),bot:set.lv,roles,ask:(s,p)=>me!==g?Promise.reject(Error('game closed')):ask(s,p),tick,rnd:()=>crypto.randomInt(2**40)/2**40,check:!!FAST});all();
- me.play(1e9).then(w=>{if(me!==g||w==null)return;result=me.win||{seats:[w],roles:null};ph='end';const t=me.win?`ฝั่ง${me.win.roles.map(k=>RN[k]).join('กับ')}ชนะ`:`${seats[w].n} ชนะ`;people.forEach(p=>p.log?.push(t));if(process.env.ROOM_LOG)console.log('END',t,me.turns);all()}).catch(e=>{if(me!==g)return;console.error(e);lobby()})}
-function lobby(){const old=g;g=null;if(old){old.stop=true}if(pend){const q=pend;pend=null;clearTimeout(q.to);if(old)q.done(value(q.s,auto(q.s))??null)}clearTimeout(pickT);ph='lobby';result=null;people.forEach(p=>Object.assign(p,{seat:null,deal:null,pick:null}));people=people.filter(p=>p.on||Date.now()-p.off<GONE);all()}
+ me.play(1e9).then(w=>{if(me!==g||w==null)return;result=me.win||{seats:[w],roles:null};ph='end';const t=me.win?`ฝั่ง${me.win.roles.map(k=>RN[k]).join('กับ')}ชนะ`:`${seats[w].n} ชนะ`;people.forEach(p=>p.log?.push(t));rec('end',{t,turns:me.turns,table:table()});if(process.env.ROOM_LOG)console.log('END',t,me.turns);all()}).catch(e=>{if(me!==g)return;console.error(e);rec('error',{t:String(e.stack||e).slice(0,1500)});lobby()})}
+function lobby(){const old=g;if(old&&ph=='game')rec('stopped');logF=null;g=null;if(old){old.stop=true}if(pend){const q=pend;pend=null;clearTimeout(q.to);if(old)q.done(value(q.s,auto(q.s))??null)}clearTimeout(pickT);ph='lobby';result=null;people.forEach(p=>Object.assign(p,{seat:null,deal:null,pick:null}));people=people.filter(p=>p.on||Date.now()-p.off<GONE);all()}
 function gone(p){if(p.on)return;if(g&&p.seat!=null&&ph=='game'){g.human.delete(p.seat);if(pend?.i==p.seat)answer(auto(pend.s))}else if(ph=='deal')ready();else if(ph=='lobby')people=people.filter(x=>x!==p);all()}
 function leave(p){for(const r of p.sse)r.end();p.sse.clear();clearTimeout(p.t);p.on=false;p.off=0;gone(p);people=people.filter(x=>x!==p);if(!people.length&&ph!='lobby')lobby();else if(ph=='deal')ready();all()}
 const DO={
@@ -53,6 +58,7 @@ const DO={
  set(p,b){if(p!==host()||ph!='lobby')return;const v=b.v||{};if([0,1,2,3,4,5,6].includes(v.bots))set.bots=v.bots;if(['r','f'].includes(v.mode))set.mode=v.mode;if(['smart','rand'].includes(v.lv))set.lv=v.lv;if([2800,1800,700].includes(v.sp))set.sp=v.sp;all()},
  start(p){if(p!==host())return 'รอเจ้าของห้องกดเริ่ม';if(ph=='lobby')return start()},
  lobby(p){if(p!==host())return 'รอเจ้าของห้อง';lobby()},
+ bug(p,b){rec('page',{n:p.n,t:String(b.v||'').slice(0,400)})},
  leave};
 let urlC=null,urlT=0;
 function urls(){if(urlC&&Date.now()-urlT<2e4)return urlC;const o=[];for(const l of Object.values(os.networkInterfaces()))for(const a of l)if(a.family=='IPv4'&&!a.internal&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address))o.push(`http://${a.address}:${PORT}`);urlT=Date.now();return urlC=o.sort((a,b)=>b.includes('192.168.')-a.includes('192.168.'))}
