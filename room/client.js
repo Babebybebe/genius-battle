@@ -52,4 +52,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id=='rpick'){stop();post({do:'pick',v:mine})}else if(b.id=='rstart'){stop();post({do:'start'})}else if(b.id=='re'){stop();post({do:'lobby'})}
  else if(b.id=='rleave'){stop();$('#dlg').open&&$('#dlg').close();post({do:'leave'}).then(out)}else if(b.id=='rstop'){stop();$('#dlg').close();post({do:'lobby'})}
  else if(b.id=='quit'){stop();dlg(`<h2>ออกจากเกม</h2><p>ถ้าออก บอทจะเล่นแทนคุณจนจบ</p><p><button class="b" style="color:inherit;border-color:currentColor" id="rleave">ออกจากห้อง</button> ${S?.host==S?.you?'<button class="b" style="color:inherit;border-color:currentColor" id="rstop">หยุดเกม พาทุกคนกลับห้องรอ</button>':''}</p>`)}},true);
-goto_('start');room();if(T){tip=true;connect()}
+const room0=room;room=function(){room0();$('#start').insertAdjacentHTML('afterbegin',LBTN);setBtns();flush()};goto_('start');room();if(T){tip=true;connect()}

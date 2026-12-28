@@ -16,6 +16,11 @@ if BAL:
 if BAL: CH.update(lavoisier=(4,'chem'),dalton=(3,'chem'),nobel=(4,'chem')); BAL|={'lavoisier','dalton','nobel'}   # chemists added later, balanced rules only
 if BAL: CH.update(turing=(3,'mat')); BAL|={'turing'}   # added 2026-12-25, balanced rules only
 TUR=[int(x) for x in os.environ.get('TUR','3,1,2,1').split(',')]   # symbols named, cards drawn on a miss, end-of-turn: below this many cards, draw this many
+KEP=[int(x) for x in os.environ.get('KEP','1,3').split(',')]   # Kepler: hits per turn that draw, cards each
+KEPB=int(os.environ.get('KEPB','1'))   # Kepler: cards when the attack is blocked instead (shares the once a turn)
+LEV=[int(x) for x in os.environ.get('LEV','0,4').split(',')]   # Archimedes: 1 = every lever draws, cards each
+COP=int(os.environ.get('COP','1'))   # Copernicus: blocked attacks per turn that draw
+PRESS=int(os.environ.get('PRESS','99'))   # printing press: attacks per turn
 BOOM=('chem','phy')
 ARTISTS={c:v for c,v in CH.items() if v[1]=='art'}       # set aside for now; put back with ARTISTS=1
 if BAL and not os.environ.get('ARTISTS'):
@@ -41,7 +46,7 @@ class Over(Exception): pass
 class P:
     def __init__(s,i,chars):
         s.i=i; s.ch=set(chars); s.names=chars; s.f={f for c in chars for f in CH[c][1:]}
-        s.max=sum(CH[c][0] for c in chars)-3 if LIFE=='sum' else max(CH[c][0] for c in chars); s.life=s.max; s.hand=[]; s.eq={}; s.judge=[]; s.imm=set(); s.back=[]; s.down=[]; s.alive=True; s.pri=False; s.lv=s.fa=0; s.once=set()
+        s.max=sum(CH[c][0] for c in chars)-3 if LIFE=='sum' else max(CH[c][0] for c in chars); s.life=s.max; s.hand=[]; s.eq={}; s.judge=[]; s.imm=set(); s.back=[]; s.down=[]; s.alive=True; s.pri=False; s.lv=s.fa=s.kep=s.cpb=0; s.once=set()
 class Game:
     def __init__(g,seats,seed,bot='rand',log=False,check=False):
         g.r=random.Random(seed); g.d=deck(); g.r.shuffle(g.d); g.dis=[]; g.p=[P(i,c) for i,c in enumerate(seats)]
@@ -148,7 +153,8 @@ class Game:
                 ok=False; g.say('claw',a.i)
             if ok:
                 g.say('blocked',b.i)
-                if 'copernicus' in BAL and 'copernicus' in a.ch: g.draw(a,2)
+                if KEPB and 'kepler' in BAL and 'kepler' in a.ch and a.kep<KEP[0]: a.kep+=1; g.draw(a,KEPB)
+                if 'copernicus' in BAL and 'copernicus' in a.ch and a.cpb<COP: a.cpb+=1; g.draw(a,2)
                 if 'einstein' in BAL and 'einstein' in a.ch and len(a.hand)<3: g.draw(a,1)
                 if 'halley' in BAL and 'halley' in a.ch and cards and not returned and 'halley' not in a.once: a.once.add('halley'); a.shots=max(0,a.shots-1); g.draw(a,1)
                 if 'halley' in a.ch and not returned:
@@ -168,7 +174,7 @@ class Game:
             if 'curie' in BAL and 'curie' in b.ch:              # radiation: whoever hits curie may lose 1
                 c=g.flip(b,'curie')
                 if c: g.dis.append(c); c[1] in('chem','phy') and g.hurt(a,1,'radiation')
-            if 'kepler' in BAL and 'kepler' in a.ch and a.alive: g.draw(a,3)
+            if 'kepler' in BAL and 'kepler' in a.ch and a.alive and a.kep<KEP[0]: a.kep+=1; g.draw(a,KEP[1])
             if 'hokusai' in BAL and 'hokusai' in a.ch and a.alive and not nb and 'hokusai' not in a.once: a.once.add('hokusai'); g.draw(a,2)
             if 'hokusai' in a.ch and a.alive and nb and(a.hand or 'hokusai' in BAL) and not('hokusai' in BAL and 'hokusai' in a.once) and g.yes(a,.5):
                 if not g.smart(a) or len(a.hand)>1 or 'hokusai' in BAL:
@@ -245,6 +251,7 @@ class Game:
             a.dur=True; 'durer' in BAL or g.drop(a,g.worst(a,1)[0]); g.use['durer']+=1; g.say('skill',a.i,'durer'); 'durer' in BAL and g.draw(a,1); g.trick(a,k,t)
     def targets(g,a,k):
         O=[x for x in g.p if x.alive and x is not a]
+        if 'pasteur' in BAL: O=[x for x in O if not('pasteur' in x.ch and k in x.imm)] or(O if a.down and a.down[0][0]==k else [])   # no use on someone immune
         if k=='steal': return [x for x in O if(x.hand or x.eq) and('leavitt' in a.ch or g.dist(a,x)<=1)]
         if k=='dismantle': return [x for x in O if x.hand or x.eq]
         if k=='suspend': return [x for x in O if not any(c[0]=='suspend' for c in x.judge)]
@@ -259,7 +266,7 @@ class Game:
     # ---- play phase
     def acts(g,a):
         o=[]; w=g.weapon(a); O=[x for x in g.p if x.alive and x is not a]
-        near=[x for x in O if g.dist(a,x)<=g.rng(a)]; can=a.shots<1 or w=='press'
+        near=[x for x in O if g.dist(a,x)<=g.rng(a)]; can=a.shots<(PRESS if w=='press' else 1)
         ts=O if 'copernicus' in a.ch and not a.cop else near
         for c in a.hand:
             k=c[0]
@@ -287,6 +294,7 @@ class Game:
             if k=='T': return 80 if SLOT[c[0]] not in a.eq else(0 if 'davinci' not in a.ch else 40)
             if k=='curie': return 90 if a.life>=3 or(a.life==2 and any(c[0]=='H' for c in a.hand)) else 0
             if k=='tesla': return 78 if any(set(t.eq)-set(a.eq) for t in g.p if t.alive and t is not a) else 0
+            if k=='K' and c[0] in('revolt','oral') and all('armour' in t.eq and t.eq['armour'][0]=='flask' for t in g.p if t.alive and t is not a): return 0
             if k=='K': return dict(grant=92,joint=88,steal=75,dismantle=74,suspend=72,revolt=58,oral=58,meeting=85,prize=45 if a.life<a.max else 0,bomb=56,debate=54 if sum(g.isA(a,c) for c in a.hand)>=2 else 0)[c[0]]
             if k=='A': return 65 if c[0]=='A' else 35 if sum(q[0]=='P' for q in a.hand)>=(1 if 'schrodinger' in BAL else 2) else 0
             if k=='lever': return(66 if 'archimedes' in BAL else 56) if any(c[0] in SLOT for c in a.hand) else 0
@@ -326,7 +334,7 @@ class Game:
             played=False; h=[q for q in a.hand if q[0] in SLOT]; ts=[t for t in g.p if t.alive and t is not a and('archimedes' in BAL or g.dist(a,t)<=g.rng(a))]; t=g.pick(a,ts)
             if h: q=g.r.choice(h); g.drop(a,q)
             else: q=a.eq.pop(g.r.choice(list(a.eq))); g.dis.append(q)
-            a.shots+='archimedes' in BAL; g.use['archimedes']+=1; g.attack(a,[t],[],need=2,why='lever'); 'archimedes' in BAL and a.alive and g.draw(a,3)
+            a.shots+='archimedes' in BAL; g.use['archimedes']+=1; g.attack(a,[t],[],need=2,why='lever'); 'archimedes' in BAL and a.alive and 'lever' not in a.once and(LEV[0] or a.once.add('lever') or 1) and g.draw(a,LEV[1])
         else:
             played=False; g.say('skill',a.i,k)
             if k=='pasteur':
@@ -360,7 +368,7 @@ class Game:
             a.cnt+=1
             if 'fibonacci' in a.ch and a.cnt in((3,) if 'fibonacci' in BAL else(3,5)): g.draw(a,(1+(len(a.hand)<4) if 'fibonacci' in BAL else 1) if a.cnt==3 else 2); g.use['fibonacci']+=1
     def turn(g,a):
-        g.turns+=1; a.shots=a.cnt=a.lv=a.fa=0; a.cop=a.dar=a.cur=a.men=a.tes=a.dur=a.e2=a.pri=False; a.once=set(); a.seen=None; a.top=None; g.say('turn',a.i,a.life,len(a.hand))
+        g.turns+=1; a.shots=a.cnt=a.lv=a.fa=a.kep=a.cpb=0; a.cop=a.dar=a.cur=a.men=a.tes=a.dur=a.e2=a.pri=False; a.once=set(); a.seen=None; a.top=None; g.say('turn',a.i,a.life,len(a.hand))
         for q in g.alive(a.i+1):                       # เลิฟเลซ: face-down trick, opened in someone else's turn
             if q is not a and q.down and g.r.random()<(1 if 'lovelace' in BAL else .5):
                 c=q.down[0]; ts=g.targets(q,c[0]) if c[0] in('dismantle','steal','debate','suspend') else [None]

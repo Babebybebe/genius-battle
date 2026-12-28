@@ -4,7 +4,11 @@ from web import D,F,R,Q,font,Counter,game,A
 e=open('play_engine.js',encoding='utf-8').read(); h=open('play_template.html',encoding='utf-8').read()
 face=lambda k:base64.b64encode(open(f'art/f_{k}.jpg','rb').read()).decode()   # python faces.py makes them
 d=json.dumps(dict(D=[{k:x[k] for k in('k','f','n','e','yr','hp','s','far','img')}|dict(face=face(x['k'])) for x in D],F=F,R=R,Q=Q,A=A),ensure_ascii=False)
-for a,b in(('/*FONT400*/',font('Regular')),('/*FONT600*/',font('SemiBold')),('/*DATA*/',d),('/*VOICE*/',open('voice/words.json',encoding='utf-8').read()),('/*ENGINE*/',e)): assert h.count(a)==1,a; h=h.replace(a,b)
+for a,b in(('/*FONT400*/',font('Regular')),('/*FONT600*/',font('SemiBold')),('/*DATA*/',d),('/*VOICE*/',open('voice/words.json',encoding='utf-8').read()),('/*VOICE_EN*/',open('voice/words_en.json',encoding='utf-8').read()),('/*ENGINE*/',e),('/*LANG*/',open('lang.js',encoding='utf-8').read())): assert h.count(a)==1,a; h=h.replace(a,b)
+# the page asks latest.js whether a newer build is on disk; the time changes only when the page did
+import hashlib,re,time,os
+H=hashlib.sha1(h.encode()).hexdigest()[:8]; old=open('latest.js',encoding='utf-8').read() if os.path.exists('latest.js') else ''
+B=re.search(r'// (.*)',old)[1].strip() if f"'{H}'" in old else time.strftime('%Y-%m-%d %H:%M'); h=h.replace('/*BUILD*/',H).replace('/*BUILT*/',B); open('latest.js','w',encoding='utf-8').write(f"window.LATEST='{H}' // {B}\n")
 open('เล่นกับบอท.html','w',encoding='utf-8').write(h); print('play',len(h)//1024,'KB')
 # the room page is the same page plus room/client.js, served by room/server.js
 i=h.rindex('</body>'); open('room/page.html','w',encoding='utf-8').write(h[:i]+'<script>'+open('room/client.js',encoding='utf-8').read()+'</script>'+h[i:])

@@ -1,7 +1,7 @@
-"""Spoken words of the game, made once with edge-tts (Microsoft voices): python voices.py -> voice/words.json. play.py puts them in the pages.
+"""Spoken words of the game, made once with edge-tts (Microsoft voices): python voices.py -> voice/words.json, python voices.py en -> voice/words_en.json (British voices, same Thai keys, words from lang.js). play.py puts them in the pages.
 Cards and events: Niwat. Skills: Niwat for the men (each person at an own pitch), Premwadee for the women, one word at a time because she often gives no answer.
 Many words go in one request (the service blocks many small ones) and are cut apart at the sentence marks it returns."""
-import asyncio,base64,hashlib,json,os,re,subprocess
+import asyncio,base64,hashlib,json,os,re,subprocess,sys
 import edge_tts
 from web import D
 F,M='th-TH-PremwadeeNeural','th-TH-NiwatNeural'; WOMEN={'curie','lovelace','noether','leavitt'}
@@ -9,6 +9,15 @@ CN=dict(re.findall(r"(\w+):'([^']+)'",re.search(r"const CN=\{(.*?)\};",open('pla
 EV=['ออกจากเกม','ขโมยไพ่','ขโมย','ทำลายไพ่','ทำลาย','ทำงาน','ติดตั้ง','ได้','ดันต่อ','คัดค้านกลับ','กันได้','ไม่มีไพ่หักล้าง','ไม่มีไพ่พิสูจน์','ไม่มีไพ่','ช่วยชีวิต','ฟื้น 1 ชีวิต','คว่ำกลยุทธ์','แล็บระเบิดส่งต่อ']+[f'จั่ว {i} ใบ' for i in range(1,9)]+[f'ทิ้ง {i} ใบ' for i in range(1,9)]+[f'เสีย {i} ชีวิต' for i in range(1,5)]
 N='ศูนย์ หนึ่ง สอง สาม สี่ ห้า หก เจ็ด แปด เก้า'.split(); SAY={'E = mc²':'อีเท่ากับเอ็มซีสแควร์','รถเอกซเรย์ Petites Curies':'รถเอกซเรย์ เปอตีต กูรี','Wright Flyer':'ไรต์ ฟลายเออร์'}; say=lambda t:SAY.get(t) or re.sub(r'\d',lambda m:N[int(m[0])],t)
 
+EN='en' in sys.argv[1:]
+if EN:
+    F,M='en-GB-SoniaNeural','en-GB-RyanNeural'
+    W=json.loads(subprocess.run(['node','-e',"const s=require('fs').readFileSync('lang.js','utf8').split('const PT=')[0];console.log(JSON.stringify(eval(s+';({PEOPLE,CARD,EN})')))"],capture_output=True,check=True,encoding='utf-8').stdout)
+    T={CN[k]:v[0] for k,v in W['CARD'].items()}|{s['t']:W['PEOPLE'][x['k']][i+1][0] for x in D for i,s in enumerate(x['s'])}
+    T|={'ขโมย':'Stole','ทำลาย':'Destroyed','ทำงาน':'at work','ติดตั้ง':'Equipped','ได้':'Got','ดันต่อ':'Push on','คัดค้านกลับ':'Objection returned','กันได้':'Blocked','แล็บระเบิดส่งต่อ':'The bomb moves on'}
+    for i in range(1,9): T|={f'จั่ว {i} ใบ':f'Drew {i}',f'ทิ้ง {i} ใบ':f'Discarded {i}',f'เสีย {i} ชีวิต':f'Lost {i} life'}
+    T|={'E = mc²':'E equals M C squared'}; say=lambda t:(T.get(t) or W['EN'][t]).replace('’',"'")
+OUT='voice/words_en.json' if EN else 'voice/words.json'
 G=[]   # (voice, words) per request
 J=[(t,M,1.) for t in [*EV,*CN.values()]]+[(s['t'],F if x['k'] in WOMEN else M,1.06 if x['k'] in WOMEN else .93+(i*7)%27/200) for i,x in enumerate(D) for s in x['s']]
 J=list({t:(t,v,p) for t,v,p in J}.values()); NB=12
@@ -49,5 +58,5 @@ async def main():
         r and o.update(cut(*r,L)); print(len(o),flush=True); await asyncio.sleep(1)
     return o
 if __name__=='__main__':
-    o=asyncio.run(main()); json.dump({k:base64.b64encode(b).decode() for k,b in o.items()},open('voice/words.json','w',encoding='utf-8'),ensure_ascii=False)
+    o=asyncio.run(main()); json.dump({k:base64.b64encode(b).decode() for k,b in o.items()},open(OUT,'w',encoding='utf-8'),ensure_ascii=False)
     L=sorted((round(len(b)/4000,2),k) for k,b in o.items()); miss=[j[0] for j in J if j[0] not in o]; print('missing',miss); print(len(o),'words',sum(map(len,o.values()))//1024,'KB','shortest',L[:3],'longest',L[-6:])

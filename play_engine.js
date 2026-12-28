@@ -35,21 +35,42 @@ class Game{
  alive(s=0){const n=this.p.length;return this.p.map((_,k)=>this.p[(s+k)%n]).filter(x=>x.alive)}
  others(a){return this.p.filter(x=>x.alive&&x!==a)}
  // ---- guessing sides. ev[i] is public evidence only: above 0 looks against the leader, below 0 looks for the leader
- seen(a,t,w=1){if(!this.roles||a===t||a.role=='lord')return;const d=t.role=='lord'?w:-.7*w*Math.tanh((this.ev[t.i]-.5)/1.5);this.ev[a.i]=Math.max(-4,Math.min(4,this.ev[a.i]+d))}
+ // hitting someone who looks like a helper counts more (user rule; sim/helper_test.js: 1.0 costs nothing, 1.4 makes the leader hit wrong people)
+ suspect(i,d){this.ev[i]=Math.max(-4,Math.min(4,this.ev[i]+d))}
+ // rebels gone, helper and spy still hidden: those two must fight each other, so their blows say nothing (from a real game log; sim/endgame_test.js)
+ late(){const h=r=>this.p.filter(x=>x.alive&&x.role==r).length;return !!this.roles&&!h('rebel')&&h('spy')==1&&h('loyal')==1}
+ seen(a,t,w=1){if(!this.roles||a===t||a.role=='lord')return;if(this.late()){if(t.role!='lord')return;if(w>=.7)(this.turned??=new Set()).add(a.i)}const e=this.ev[t.i];if(w>0)(this.hitBy??=[]).push([a.i,t.i,w]);this.suspect(a.i,t.role=='lord'?w:-(w>0&&e<-.3?1:.7)*w*Math.tanh((e-.5)/1.5))
+  // going after someone who went after the leader: extra trust (user rule)
+  if(w>0){this.struck??=new Set();if(t.role=='lord')this.struck.add(a.i);else if(this.struck.has(t.i))this.suspect(a.i,-w)}}
  hate(a,t){if(!this.roles)return 1;const pool=[...this.roles];for(const x of this.p)if(x===a||!x.alive||x.role=='lord')pool.splice(pool.indexOf(x.role),1);   // roles still hidden from a
   const x=Math.tanh(this.ev[t.i]/1.5),has=k=>pool.includes(k),n=this.alive().length;
   if(a.role=='spy'){if(t.role=='lord')return n==2?1:-1;return has('rebel')?x+.05:.6}
   if(a.role=='rebel'){if(t.role=='lord')return 1;return pool.every(k=>k=='rebel')?-1:!has('rebel')?.7:.15-x}
-  if(t.role=='lord')return -1;return !has('loyal')?1:!has('rebel')&&!has('spy')?-1:x}
+  if(t.role=='lord')return -1;
+  // the leader waits instead of killing the helper, and only hits back at whoever hits the leader. If their fight drags on, the leader takes the more suspicious one
+  if(a.role=='lord'&&this.late()){const o=this.others(a).find(x=>x!==t);if(this.turned?.size==1)return this.turned.has(t.i)?1:-.3;return this.turns-(this.since??=this.turns)<(this.o.patience??36)||this.ev[t.i]<=this.ev[o.i]?-.3:1}
+  // the leader with no helper left: the one who clearly acts for the leader must be the spy. Leave them alone and beat the rebels together (sim/lord_test.js)
+  if(a.role=='lord'&&!has('loyal')&&has('rebel')&&has('spy')){const l=this.others(a).sort((x,y)=>this.ev[x.i]-this.ev[y.i]);if(t===l[0]&&l.length>1&&this.ev[l[1].i]-this.ev[t.i]>=.3&&this.ev[t.i]<=.3)return -.3}
+   // the only helper knows everyone else is an enemy, but the one who clearly acts for the leader is the spy: beat the rebels first, like the leader does
+  if(a.role=='loyal'&&!has('loyal')&&has('rebel')&&has('spy')){const l=this.others(a).filter(y=>y.role!='lord').sort((x,y)=>this.ev[x.i]-this.ev[y.i]);if(t===l[0]&&l.length>1&&this.ev[l[1].i]-this.ev[t.i]>=.3&&this.ev[t.i]<=.3)return .11}
+ return !has('loyal')?1:!has('rebel')&&!has('spy')?-1:x}
  // who a bot would give a life to: itself first, then someone it trusts. People choose for themselves
  friend(a,t){return !!this.roles&&this.hate(a,t)<-.5}
  healT(a){if(a.life<a.max&&(!this.smart(a)||a.life<=2||a.hand.length>a.life))return a;const l=this.others(a).filter(t=>t.life<Math.min(t.max,t.role=='lord'?3:2)&&this.friend(a,t));return l.length&&(a.life>2||a.hand.filter(c=>c.k=='H').length>1)?best(l,t=>(t.role=='lord'?9:0)-t.life):null}
  foes(a,ts){return this.roles&&!this.me(a)?ts.filter(t=>this.hate(a,t)>.1):ts}
- fits(a,[k,c]){if(!this.roles)return true;const O=this.others(a),f=l=>this.foes(a,l).length>0;if(k=='A')return f(a.has('copernicus')&&!a.cop?O:this.near(a));if(k=='two'||k=='nobel')return f(this.near(a));if(k=='lever')return f(O);if(k=='tesla')return f(O.filter(x=>Object.keys(x.eq).length));
-  if(k=='K'&&AIM.includes(c.k))return f(this.targets(a,c.k));if(k=='K'&&c.k=='bomb')return f([this.alive(a.i+1)[0]]);if(k=='K'&&(c.k=='revolt'||c.k=='oral'))return O.reduce((s,x)=>s+this.hate(a,x)*(x.role=='lord'&&x.life<3?2:1),0)>0;return true}
+ // a trick on the whole table does nothing to a flask, or to Pasteur right after the same trick: such people count neither as enemies hit nor as friends hurt
+ hits(a,k){return this.others(a).filter(x=>x.eq.armour?.k!='flask'&&!(x.has('pasteur')&&x.imm.has(k)))}
+ fits(a,[k,c]){const all=k=='K'&&(c.k=='revolt'||c.k=='oral');if(!this.roles)return k=='K'&&c.k=='prize'?a.life<a.max:!all||!this.smart(a)||this.hits(a,c.k).length>0;const O=this.others(a),f=l=>this.foes(a,l).length>0;if(k=='A')return f(a.has('copernicus')&&!a.cop?O:this.near(a));if(k=='two'||k=='nobel')return f(this.near(a));if(k=='lever')return f(O);if(k=='tesla')return f(O.filter(x=>Object.keys(x.eq).length));
+  if(k=='K'&&AIM.includes(c.k))return f(this.targets(a,c.k));if(k=='K'&&c.k=='prize'){
+   // it heals everyone who is hurt: only worth it when own side gains more than the enemies (a rebel healed a leader on 1 life in a real game)
+   return O.filter(x=>x.life<x.max).reduce((n,x)=>n-this.hate(a,x)*(x.role=='lord'&&x.life<3?2:1),a.life<a.max?1:0)>0}if(k=='K'&&c.k=='bomb')return f([this.alive(a.i+1)[0]]);if(all)return this.hits(a,c.k).reduce((s,x)=>s+this.hate(a,x)*(x.role=='lord'&&x.life<3?(this.hate(a,x)<0&&x.hand.length<=2*x.life?9:2):1),0)>0;return true}
  pop(){if(!this.d.length){if(!this.dis.length)return null;this.d=this.shuf(this.dis);this.dis=[]}return this.d.pop()}
  draw(p,n){const o=[];while(n-->0){const c=this.pop();if(!c)break;p.hand.push(c);o.push(c)}return o}
- async gain(p,n,why){const o=this.draw(p,n);if(o.length)await this.say(`${this.nm(p)} จั่ว ${o.length}${why?` (${why})`:''}`,{a:p.i,soft:1,got:this.me(p)?o:null});return o}
+ // o.log(event, data): what a game log needs to find bugs and unfair skills. A broken state is written down, the game goes on
+ log(e,o){this.o.log?.(e,o)}
+ sound(){if(!this.o.log)return;try{this.verify()}catch(x){if(this.bugT!==this.turns){this.bugT=this.turns;this.log('bug',{t:x.message,now:this.now,table:this.table()})}}}
+ table(){const f=c=>c.k+':'+c.s;return this.p.map((p,i)=>({n:this.o.names?.[i]||String(i),life:p.life,max:p.max,alive:p.alive,ev:+this.ev[i].toFixed(1),hand:p.hand.map(f),eq:Object.values(p.eq).filter(Boolean).map(f),judge:p.judge.map(f)}))}
+ async gain(p,n,why){const o=this.draw(p,n);this.log('draw',{p:p.i,n:o.length,why});if(o.length)await this.say(`${this.nm(p)} จั่ว ${o.length}${why?` (${why})`:''}`,{a:p.i,soft:1,got:this.me(p)?o:null});return o}
  drop(p,c){this.dis.push(rm(p.hand,c))}
  worst(p,n){const h=[...p.hand];if(h.length<n)return null;this.smart(p)?h.sort((a,b)=>val(a)-val(b)):this.shuf(h);return h.slice(0,n)}
  async flip(p,why,kit){const c=this.pop();if(c)await this.say(`${why}: เปิดได้ ${cn(c)}`,{a:p.i,card:c,kit});return c}
@@ -60,15 +81,20 @@ class Game{
  isA(p,c){return c.k=='A'||c.k=='P'&&p.has('schrodinger')}
  isP(p,c){return c.k=='P'||c.k=='A'&&p.has('schrodinger')||c.s=='mat'&&p.has('euclid')}
  short(p){return p.life<1?`ฟื้น 1 ชีวิต ยังขาดอีก ${1-p.life}`:'ฟื้น 1 ชีวิต รอดแล้ว'}
- async hurt(p,n,why,src){if(!p.alive)return;p.life-=n;await this.say(`${this.nm(p)} เสีย ${n} ชีวิต`,{hit:p.i,n,by:src?.i,fx:p.life<1?`ชีวิตหมด ต้องใช้แรงบันดาลใจ ${1-p.life} ใบถึงรอด`:undefined});
-  while(p.life<1){const h=p.hand.find(c=>c.k=='H');if(!h){if(await this.rescue(p))continue;return this.die(p,src)}this.drop(p,h);p.life++;await this.say(`${this.nm(p)} ใช้แรงบันดาลใจช่วยตัวเอง`,{a:p.i,card:h,fx:this.short(p)})}
+ async hurt(p,n,why,src){if(!p.alive)return;p.life-=n;this.log('hurt',{p:p.i,n,why,by:src?.i});await this.say(`${this.nm(p)} เสีย ${n} ชีวิต`,{hit:p.i,n,by:src?.i,fx:p.life<1?`ชีวิตหมด ต้องใช้แรงบันดาลใจ ${1-p.life} ใบถึงรอด`:undefined});
+  while(p.life<1){const l=p.hand.filter(c=>c.k=='H');let h=l[0];if(this.me(p))h=(await this.ask(p,{t:'cards',title:`คุณชีวิตหมด ใช้แรงบันดาลใจช่วยตัวเองไหม${p.life<0?` (ต้องใช้ ${1-p.life} ใบ)`:''}${l.length?'':' · คุณไม่มี'}`,cards:l,min:1,max:1,ok:'ใช้ใบนี้',skip:'ไม่ใช้',use:true}))?.[0];if(!h){if(await this.rescue(p))continue;return this.die(p,src)}this.drop(p,h);p.life++;await this.say(`${this.nm(p)} ใช้แรงบันดาลใจช่วยตัวเอง`,{a:p.i,card:h,fx:this.short(p)})}
   if(p.has('curie')&&why!='curie'&&!p.once.has('curie')){p.once.add('curie');await this.gain(p,2,'รถเอกซเรย์ Petites Curies')}
   if(p.has('hooke')&&why!='curie'&&!p.once.has('hooke')){p.once.add('hooke');await this.gain(p,n+(p.hand.length<2),'กฎของฮุก')}}
  // out of lives with no card of their own: the others are asked in turn order. This part is not in sim/game.py: without sides its bots never save each other
- async rescue(p){for(const q of this.alive(p.i+1)){while(q!==p&&p.life<1){const h=q.hand.filter(c=>c.k=='H'),need=1-p.life;if(!h.length)break;
-   const go=this.me(q)?await this.ask(q,{t:'opts',title:`${this.nm(p)} ชีวิตหมด ใช้แรงบันดาลใจช่วยไหม${need>1?` (ต้องใช้ ${need} ใบ)`:''}`,opts:[['ช่วย',true],['ไม่ช่วย',false]]}):this.friend(q,p)&&(p.role=='lord'&&q.role!='spy'||h.length>=need&&q.life>1)&&this.yes(q);
-   if(!go)break;this.drop(q,h[0]);p.life++;this.seen(q,p,-1);await this.say(`${this.nm(q)} ใช้แรงบันดาลใจช่วย${this.nm(p)}`,{a:q.i,b:p.i,card:h[0],lbl:'ช่วยชีวิต',to:'ช่วย',fx:this.short(p)})}if(p.life>0)return true}return false}
- async die(p,src){p.alive=false;this.dis.push(...p.hand,...Object.values(p.eq),...p.judge,...p.down);p.hand=[];p.eq={};p.judge=[];p.down=[];const L=this.alive(),R=this.roles;
+ async rescue(p){for(const q of this.alive(p.i+1)){while(q!==p&&p.life<1){const h=q.hand.filter(c=>c.k=='H'),need=1-p.life,hide=this.me(q)&&this.human?.size>1,won=this.roles?p.role=='lord'&&(q.role=='rebel'||q.role=='spy'&&this.alive().length==2):this.alive().length==2;if(!h.length&&!hide)break;
+   const go=this.me(q)?await this.ask(q,{t:'opts',title:`${this.nm(p)} ชีวิตหมด ใช้แรงบันดาลใจช่วยไหม${need>1?` (ต้องใช้ ${need} ใบ)`:''}${won?' · ถ้าไม่มีใครช่วย คุณชนะ':''}${h.length?'':' · คุณไม่มี'}`,opts:h.length?won?[['ไม่ช่วย',false],['ช่วย',true]]:[['ช่วย',true],['ไม่ช่วย',false]]:[['ไม่ช่วย',false]]}):this.friend(q,p)&&(p.role=='lord'&&q.role!='spy'||h.length>=need&&q.life>1)&&this.yes(q);
+   if(!go)break;this.drop(q,h[0]);p.life++;this.seen(q,p,p.role=='lord'?-2.5:-1);if(p.role=='lord')this.turned?.delete(q.i);await this.say(`${this.nm(q)} ใช้แรงบันดาลใจช่วย${this.nm(p)}`,{a:q.i,b:p.i,card:h[0],lbl:'ช่วยชีวิต',to:'ช่วย',fx:this.short(p)})}if(p.life>0)return true}return false}
+ // a card or skill that leaves t better off: a and t look a little more like one side (user rule: a small amount). Attacks never count, or rebels could hide behind them
+ helped(a,t){this.seen(a,t,-.35)}
+ // a dead rebel's role is shown: everyone who had a part in it is trusted more, by how much they did; the last blow counts extra (user rule)
+ thank(p,src){const k=.8,m=new Map();for(const[a,t,w]of this.hitBy||[])if(t==p.i)m.set(a,(m.get(a)||0)+k*w);if(src&&src!==p)m.set(src.i,(m.get(src.i)||0)+k);for(const[a,d]of m)if(this.p[a].alive&&this.p[a].role!='lord')this.suspect(a,-Math.min(d,3))}
+ // a dead helper's role is shown: whoever hit them before looks more like an enemy
+ async die(p,src){if(this.roles&&p.role=='loyal')for(const[a,t,w]of this.hitBy||[])if(t==p.i&&this.p[a].alive)this.suspect(a,.5*w);if(this.roles&&p.role=='rebel')this.thank(p,src);p.alive=false;this.dis.push(...p.hand,...Object.values(p.eq),...p.judge,...p.down);p.hand=[];p.eq={};p.judge=[];p.down=[];const L=this.alive(),R=this.roles;
   await this.say(`${this.nm(p)} ออกจากเกม${R?' เปิดบท: '+RN[p.role]:''}`,{hit:p.i,dead:p.i});
   if(!R){if(L.length==1)throw new Over;return}
   const lord=this.p.find(x=>x.role=='lord');let w=null;if(!lord.alive)w=L.length==1&&L[0].role=='spy'?['spy']:['rebel'];else if(!L.some(x=>x.role=='rebel'||x.role=='spy'))w=['lord','loyal'];
@@ -76,7 +102,7 @@ class Game{
   if(src?.alive&&src!==p&&p.role=='rebel')await this.gain(src,3,'รางวัลปราบกบฏ');
   if(src===lord&&p.role=='loyal'){this.dis.push(...src.hand,...Object.values(src.eq));src.hand=[];src.eq={};await this.say(`${this.nm(src)} กำจัดผู้ช่วยตัวเอง เสียไพ่ในมือและเครื่องมือทั้งหมด`,{a:src.i})}}
  async respond(p,kind,title,no){const is=c=>kind=='A'?this.isA(p,c):this.isP(p,c),h=p.hand.filter(is);let c;
-  if(this.me(p)){if(!h.length){await this.say(`คุณไม่มีไพ่${kind=='A'?'หักล้าง':'พิสูจน์'}ให้ใช้`,{a:p.i,only:[p.i]});return null}c=(await this.ask(p,{t:'cards',title,cards:h,min:1,max:1,ok:'ใช้ใบนี้',skip:no}))?.[0];if(!c)return null}
+  if(this.me(p)){c=(await this.ask(p,{t:'cards',title:h.length?title:`${title} · คุณไม่มีไพ่${kind=='A'?'หักล้าง':'พิสูจน์'}`,cards:h,min:1,max:1,ok:'ใช้ใบนี้',skip:no}))?.[0];if(!c)return null}
   else{if(!h.length||!this.yes(p))return null;c=this.smart(p)?best(h,x=>-(x.k=='H'?100:0)-val(x)):this.one(h)}
   this.drop(p,c);await this.say(`${this.nm(p)} ใช้ ${cn(c)}${kind=='A'?' สู้':' กัน'}`,{a:p.i,card:c,fx:title.startsWith('ดีเบต')?'อีกฝ่ายต้องลงหักล้างต่อ':title.includes('โจมตีคุณ')?'กันหักล้าง 1 ครั้ง':'ลงได้ ไม่เสีย 1 ชีวิต'});
   if(p.has('schrodinger')&&c.k==(kind=='P'?'A':'P'))await this.gain(p,1,'แมวของชเรอดิงเงอร์');
@@ -98,7 +124,8 @@ class Game{
    if(ok&&w=='claw'&&a.hand.length){let cs=null;if(this.me(a))cs=await this.ask(a,{t:'cards',title:'กรงเล็บอาร์คิมิดีส: ทิ้ง 1 ใบให้โดนอยู่ดีไหม',cards:[...a.hand],min:1,max:1,ok:'ทิ้งใบนี้',skip:'ไม่ใช้'});else if(this.yes(a,.5)&&(!this.smart(a)||a.hand.length>=2||b.life==1))cs=this.worst(a,1);
     if(cs){for(const c of cs)this.drop(a,c);ok=false;await this.say(`${this.nm(a)} ใช้กรงเล็บอาร์คิมิดีส กันไม่อยู่`,{a:a.i,b:b.i,kit:'claw'})}}
    if(ok){await this.say(`${this.nm(b)} กันได้`,{a:b.i});
-    if(a.has('copernicus'))await this.gain(a,2,'ร่างแรกของระบบสุริยะ');
+    if(a.has('kepler')&&!a.once.has('kepler')){a.once.add('kepler');await this.gain(a,1,'กฎข้อที่ 3')}
+    if(a.has('copernicus')&&!a.once.has('copernicus')){a.once.add('copernicus');await this.gain(a,2,'ร่างแรกของระบบสุริยะ')}
     if(a.has('einstein')&&a.hand.length<3)await this.gain(a,1,'โฟโตอิเล็กทริก');
     if(a.has('halley')&&cards.length&&!returned){if(!a.once.has('halley')){a.once.add('halley');a.shots=Math.max(0,a.shots-1);await this.gain(a,1,'ดาวหางฮัลเลย์')}
      for(const c of cards){const i=this.dis.indexOf(c);if(i>=0){this.dis.splice(i,1);a.hand.push(c);returned=true}}
@@ -109,11 +136,11 @@ class Game{
    const e=Object.keys(b.eq);if(w=='coil'&&e.length){const s=this.me(a)&&e.length>1?await this.ask(a,{t:'opts',title:'ขดลวดเทสลา: ทำลายชิ้นไหน',opts:e.map(s=>[CN[b.eq[s].k],s])}):this.one(e);await this.say(`ขดลวดเทสลาของ${this.nm(a)} ทำลาย${CN[b.eq[s].k]}ของ${this.nm(b)}`,{a:a.i,b:b.i,kit:'coil',card:b.eq[s]});this.dis.push(b.eq[s]);delete b.eq[s]}else if(w=='coil'&&b.hand.length){const c=this.one(b.hand);this.drop(b,c);await this.say(`ขดลวดเทสลาของ${this.nm(a)} ทำให้${this.nm(b)} ทิ้ง ${cn(c)}`,{a:a.i,b:b.i,kit:'coil',card:c})}
    await this.hurt(b,n,'attack',a);
    if(b.has('curie')){const c=await this.flip(b,'กัมมันตภาพรังสี');if(c){this.dis.push(c);if(c.s=='chem'||c.s=='phy')await this.hurt(a,1,'radiation',b)}}
-   if(a.has('kepler')&&a.alive)await this.gain(a,3,'กฎข้อที่ 3')}}
+   if(a.has('kepler')&&a.alive&&!a.once.has('kepler')){a.once.add('kepler');await this.gain(a,3,'กฎข้อที่ 3')}}}
  async negated(src,t,kind,bad){for(const q of this.alive(src.i+1)){const h=q.hand.find(c=>c.k=='negate');if(!h||q===src)continue;let go;
    if(this.me(q))go=(q===t||!['revolt','oral'].includes(kind))&&await this.ask(q,{t:'opts',title:`${this.nm(src)} ใช้${CN[kind]}${t===src?'':'กับ'+this.nm(t)} จะคัดค้านไหม`,opts:[['คัดค้าน',true],['ปล่อยไป',false]]});
    else if(this.roles&&q!==t)go=bad&&this.hate(q,t)<-.5&&this.rnd()<.35;else go=this.smart(q)?bad&&q===t:bad&&q===t?this.rnd()<.7:q!==t&&this.rnd()<.15;
-   if(!go)continue;this.drop(q,h);if(bad&&t!==q)this.seen(q,src,.5);await this.say(`${this.nm(q)} คัดค้าน${CN[kind]}`,{a:q.i,card:h,fx:FX.negate});
+   if(!go)continue;this.drop(q,h);if(bad&&t!==q){this.seen(q,src,.5);if(t!==src)this.helped(q,t)}await this.say(`${this.nm(q)} คัดค้าน${CN[kind]}`,{a:q.i,card:h,fx:FX.negate});
    const k=src.hand.find(c=>c.k=='negate');if(k&&(this.me(src)?await this.ask(src,{t:'opts',title:`${this.nm(q)} คัดค้าน${CN[kind]}ของคุณ จะคัดค้านกลับไหม`,opts:[['คัดค้านกลับ',true],['ยอม',false]]}):this.yes(src,.5))){this.drop(src,k);await this.say(`${this.nm(src)} คัดค้านกลับ`,{a:src.i,card:k,fx:'กลยุทธ์เดิมมีผลต่อ'});continue}
    return true}return false}
  async immune(t,kind){if(!t.has('pasteur'))return false;if(t.imm.has(kind)){await this.say(`วัคซีน: ${this.nm(t)} เพิ่งโดน${CN[kind]} มีภูมิอยู่`,{a:t.i});return true}t.imm=new Set([kind]);return false}
@@ -125,7 +152,7 @@ class Game{
   if(AIM.includes(kind)&&(await this.immune(t,kind)||await this.negated(a,t,kind,true)))return false;
   if(kind=='grant'){if(!await this.negated(a,a,kind,false))await this.gain(a,2,'ได้ทุนวิจัย')}
   else if(kind=='joint'){const f=O.filter(x=>x.f.some(y=>a.f.includes(y)));if(await this.negated(a,a,kind,false))return;await this.gain(a,2,'ร่วมวิจัย');
-   if(f.length){const m=this.me(a)?f.length>1?await this.ask(a,{t:'player',title:'ให้เพื่อนสายเดียวกันคนไหนจั่ว 2',list:f}):f[0]:this.roles?best(f,x=>-this.hate(a,x)*9-x.hand.length):this.smart(a)?best(f,x=>-x.hand.length):this.one(f);await this.gain(m,2,'ร่วมวิจัย')}}
+   if(f.length){const m=this.me(a)?f.length>1?await this.ask(a,{t:'player',title:'ให้เพื่อนสายเดียวกันคนไหนจั่ว 2',list:f}):f[0]:this.roles?best(f,x=>-this.hate(a,x)*9-x.hand.length):this.smart(a)?best(f,x=>-x.hand.length):this.one(f);if(f.length>1)this.helped(a,m);await this.gain(m,2,'ร่วมวิจัย')}}
   else if(kind=='dismantle'||kind=='steal')await this.take(t,a,kind=='steal');
   else if(kind=='debate'){let x=t,y=a;while(x.alive&&y.alive){if(!await this.respond(x,'A',`ดีเบตกับ${this.nm(y)}: ลงหักล้างสู้ต่อไหม`,'ยอมแพ้ เสีย 1 ชีวิต')){await this.hurt(x,1,'debate',y);break}[x,y]=[y,x]}}
   else if(kind=='revolt'||kind=='oral'){for(const x of O){if(!x.alive)continue;if(x.eq.armour?.k=='flask'){await this.say(`ขวดคอหงส์กัน${this.nm(x)}ไว้`,{a:x.i,kit:'flask'});continue}
@@ -134,14 +161,15 @@ class Game{
   else if(kind=='meeting'){const o=[];for(let i=0;i<=O.length+1;i++){const c=this.pop();if(c)o.push(c)}await this.say(`เปิดไพ่กลางวง: ${o.map(cn).join(', ')}`,{a:a.i,cards:[...o],lbl:'เปิดไพ่กลางวง'});
    for(const x of[a,...O])if(o.length){const c=this.me(x)?o.length>1?(await this.ask(x,{t:'cards',pool:1,title:'ประชุมวิชาการ',help:'ไพ่กลางวงที่ยังเหลือ แตะใบที่อยากได้ 1 ใบ ใบนั้นเข้ามือคุณ ที่เหลือให้คนถัดไปเลือก',cards:[...o],min:1,max:1,ok:'เอาใบนี้'}))[0]:o[0]:this.smart(x)?best(o,val):this.one(o);rm(o,c);x.hand.push(c);await this.say(`${this.nm(x)} เลือก ${cn(c)}`,{a:x.i,card:c,lbl:'เลือกไพ่กลางวง',got:this.me(x)?[c]:null})}
    if(o.length){a.hand.push(...o);await this.say(`${this.nm(a)} ได้ใบที่เหลือ ${o.map(cn).join(', ')}`,{a:a.i,card:o[0],lbl:'ได้ใบที่เหลือ',got:this.me(a)?[...o]:null})}}
-  else if(kind=='prize'){for(const x of[a,...O])x.life=Math.min(x.max,x.life+1);await this.say('ทุกคนฟื้น 1 ชีวิต',{a:a.i})}}
+  else if(kind=='prize'){const l=this.p.find(x=>x.role=='lord');if(l&&l!==a&&l.life<l.max&&a.life==a.max)this.helped(a,l);for(const x of[a,...O])x.life=Math.min(x.max,x.life+1);await this.say('ทุกคนฟื้น 1 ชีวิต',{a:a.i})}}
  async usetrick(a,c,t){const k=c.k;if(a.hand.includes(c))rm(a.hand,c);
   if(k=='bomb'){const t=this.alive(a.i+1)[0];t.judge.push(c);await this.say(`${this.nm(a)} วางแล็บระเบิดไว้หน้า${this.nm(t)}`,{a:a.i,b:t.i,card:c,fx:FX.bomb});return}
   if(k!='suspend')this.dis.push(c);
   if(t)this.seen(a,t,.7);await this.say(`${this.nm(a)} ใช้ ${cn(c)}${t?' กับ'+this.nm(t):''}`,{a:a.i,b:t?.i,card:c,fx:FX[k]});
   if(k=='suspend'){if(await this.immune(t,k)||await this.negated(a,t,k,true))this.dis.push(c);else t.judge.push(c)}else await this.trick(a,k,t);
   if(a.alive&&a.has('leavitt'))await this.gain(a,1+(c.s=='ast'&&a.hand.length<4),'บัญชีดาวแปรแสง')}
- targets(a,k){const O=this.others(a),any=x=>x.hand.length||Object.keys(x.eq).length;
+ // bots pass over people the trick cannot touch (Pasteur right after the same trick); a person may still choose them. every = also those
+ targets(a,k,every){const O=this.others(a).filter(x=>every||this.me(a)||!(x.has('pasteur')&&x.imm.has(k))),any=x=>x.hand.length||Object.keys(x.eq).length;
   if(k=='steal')return O.filter(x=>any(x)&&(a.has('leavitt')||this.dist(a,x)<=1));if(k=='dismantle')return O.filter(any);if(k=='suspend')return O.filter(x=>!x.judge.some(c=>c.k=='suspend'));return O}
  async pick(a,ts,k='A',title='เลือกเป้าหมาย',cancel=true){if(this.me(a))return this.ask(a,{t:'player',title,list:ts,cancel});ts=this.foes(a,ts);if(!ts.length)return null;if(!this.smart(a))return this.one(ts);if(k=='suspend')return best(ts,t=>t.hand.length+this.rnd());
   const w=new Map(ts.map(t=>[t,(this.roles?this.hate(a,t)*8:0)-(t.life*2+t.hand.length*.6+this.rnd()+(a.has('galileo')&&t.i==a.seen&&k=='A'?t.hand.some(c=>this.isP(t,c))?3:-3:0))]));return best(ts,t=>w.get(t))}
@@ -154,9 +182,9 @@ class Game{
   if(a.has('nobel')&&!a.once.has('nobel')&&a.hand.length&&near.length)o.push(['nobel']);
   if(a.has('curie')&&!a.cur&&a.life>a.max-1)o.push(['curie']);
   if(a.has('tesla')&&!a.tes&&O.some(x=>Object.keys(x.eq).length)&&Object.keys(a.eq).length<4)o.push(['tesla']);return o}
- choose(a,o){if(this.roles){o=o.filter(x=>this.fits(a,x));if(!o.length)return null}if(!this.smart(a))return this.rnd()<.1?null:this.one(o);const O=this.others(a),h=a.hand;
+ choose(a,o){o=o.filter(x=>this.fits(a,x));if(!o.length)return null;if(!this.smart(a))return this.rnd()<.1?null:this.one(o);const O=this.others(a),h=a.hand;
   const s=([k,c])=>{switch(k){case'H':return this.healT(a)?60:0;case'T':return a.eq[SLOT[c.k]]?0:80;case'curie':return a.life>=3||a.life==2&&h.some(x=>x.k=='H')?90:0;case'tesla':return O.some(t=>Object.keys(t.eq).some(s=>!a.eq[s]))?78:0;
-   case'K':return{grant:92,joint:88,steal:75,dismantle:74,suspend:72,revolt:58,oral:58,meeting:85,prize:a.life<a.max?45:0,bomb:56,debate:h.filter(x=>this.isA(a,x)).length>1?54:0}[c.k];
+   case'K':return{grant:92,joint:88,steal:75,dismantle:74,suspend:72,revolt:58,oral:58,meeting:85,prize:a.life<a.max||this.roles?45:0,bomb:56,debate:h.filter(x=>this.isA(a,x)).length>1?54:0}[c.k];
    case'A':return c.k=='A'?65:h.filter(x=>x.k=='P').length>=1?35:0;case'lever':return h.some(x=>SLOT[x.k])?66:0;case'two':return Math.min(...h.map(val))<=6?40:0;case'pasteur':return a.life<a.max?70:64;case'nobel':return Math.min(...h.map(val))<=6?45:0;case'darwin':return h.some(x=>val(x)<=5)?30:0}};
   const w=o.map(x=>[s(x),this.rnd(),x]).sort((x,y)=>y[0]-x[0]||y[1]-x[1])[0];return w[0]>0?w[2]:null}
  // returns false when the person backs out before anything was paid
@@ -166,7 +194,6 @@ class Game{
    this.seen(a,t);const far=!near.includes(t);if(far)a.cop=true;const cat=k=='A'&&c.k=='P';for(const q of cs)this.drop(a,q);a.shots++;
    await this.say(`${this.nm(a)} โจมตี${this.nm(t)}ด้วย ${cs.map(cn).join(' + ')}`,{a:a.i,b:t.i,card:cs[0],atk:1,fx:FX.A});
    if(far)await this.gain(a,1,'ดวงอาทิตย์เป็นศูนย์กลาง');if(cat)await this.gain(a,1,'แมวของชเรอดิงเงอร์');
-   if(H&&a.weapon=='telescope'&&t.hand.length)await this.ask(a,{t:'cards',pool:1,who:t,title:`กล้องโทรทรรศน์: ในมือ${this.nm(t)}`,help:`เขามี ${t.hand.length} ใบ สุ่มเปิดให้คุณดู 1 ใบ ดูอย่างเดียว ไม่ต้องเลือก`,cards:[],show:[this.one(t.hand)],min:0,max:0,ok:'ดูแล้ว ไปต่อ'});
    const T=[t];if(a.weapon=='babbage'){let e=near.filter(x=>x!==t);if(H){for(let i=0;i<1&&e.length;i++){const x=await this.ask(a,{t:'player',title:'เครื่องวิเคราะห์แบบเบจ: ตีเพิ่มอีก 1 คน',list:e,cancel:true,no:'ไม่ตีเพิ่ม'});if(!x)break;T.push(x);e=e.filter(y=>y!==x)}}else T.push(...this.shuf(this.foes(a,e)).slice(0,1))}
    await this.attack(a,T,cs)}
   else if(k=='H'){const l=this.alive(a.i).filter(x=>x.life<x.max),t=!H?this.healT(a):l.length==1&&l[0]===a?a:await this.ask(a,{t:'player',title:'แรงบันดาลใจ: ฟื้น 1 ชีวิตให้ใคร',list:l,cancel:true});if(!t)return false;this.drop(a,c);t.life++;if(t===a)await this.say(`${this.nm(a)} ใช้แรงบันดาลใจ ฟื้น 1 ชีวิต`,{a:a.i,card:c});else{this.seen(a,t,-.7);await this.say(`${this.nm(a)} ใช้แรงบันดาลใจ ฟื้น 1 ชีวิตให้${this.nm(t)}`,{a:a.i,b:t.i,card:c,lbl:'ฟื้นชีวิต',to:'ให้'})}}
@@ -175,7 +202,7 @@ class Game{
   else if(k=='lever'){played=false;const h=a.hand.filter(x=>SLOT[x.k]),e=Object.keys(a.eq);let q,s;
    if(H){const v=await this.ask(a,{t:'opts',title:'กฎคานงัด: ทิ้งเครื่องมือชิ้นไหน',opts:[...h.map(x=>[cn(x)+' ในมือ',x]),...e.map(x=>[CN[a.eq[x].k]+' ที่ลงแล้ว',x]),['ยกเลิก',null]]});if(!v)return false;typeof v=='string'?s=v:q=v}else if(h.length)q=this.one(h);else s=this.one(e);
    const t=await this.pick(a,O,'A','กฎคานงัด: โจมตีใคร');if(!t)return false;this.seen(a,t);if(q)this.drop(a,q);else{q=a.eq[s];this.dis.push(q);delete a.eq[s]}
-   a.shots++;await this.say(`${this.nm(a)} ใช้กฎคานงัด ทิ้ง ${CN[q.k]} โจมตี${this.nm(t)} ต้องกัน 2 ใบ`,{a:a.i,b:t.i,card:q,atk:1});await this.attack(a,[t],[],2);if(a.alive)await this.gain(a,3,'กฎคานงัด')}
+   a.shots++;await this.say(`${this.nm(a)} ใช้กฎคานงัด ทิ้ง ${CN[q.k]} โจมตี${this.nm(t)} ต้องกัน 2 ใบ`,{a:a.i,b:t.i,card:q,atk:1});await this.attack(a,[t],[],2);if(a.alive&&!a.once.has('lever')){a.once.add('lever');await this.gain(a,4,'กฎคานงัด')}}
   else{played=false;
    if(k=='pasteur'){const h=a.hand.filter(c=>c.s=='bio'),q=H?(await this.ask(a,{t:'cards',title:'ทฤษฎีเชื้อโรค: ทิ้งไพ่ชีวะ 1 ใบ',cards:h,min:1,max:1,ok:'ทิ้งใบนี้',skip:'ยกเลิก'}))?.[0]:this.smart(a)?best(h,x=>-val(x)):this.one(h);if(!q)return false;
     a.once.add(k);this.drop(a,q);const up=a.life<a.max;if(up)a.life++;await this.say(`${this.nm(a)} ใช้ทฤษฎีเชื้อโรค ทิ้ง ${cn(q)}`,{a:a.i,card:q,fx:up?'ฟื้น 1 ชีวิต จั่ว 2':'จั่ว 2'});await this.gain(a,2)}
@@ -187,10 +214,11 @@ class Game{
    else if(k=='tesla'){const L=this.foes(a,O.filter(x=>Object.keys(x.eq).length));let op;
     if(H)op=await this.ask(a,{t:'opts',title:'มอเตอร์กระแสสลับ: สลับชิ้นไหน',opts:[...L.flatMap(x=>Object.keys(x.eq).map(s=>[`${CN[x.eq[s].k]} ของ${this.nm(x)}${a.eq[s]?` แลกกับ ${CN[a.eq[s].k]}`:''}`,[x,s]])),['ยกเลิก',null]]});
     else op=this.one(L.flatMap(x=>Object.keys(x.eq).filter(s=>!this.smart(a)||!a.eq[s]).map(s=>[x,s])));if(!op)return false;
-    const[x,s]=op,u=x.eq[s],v=a.eq[s];a.tes=true;a.eq[s]=u;if(v)x.eq[s]=v;else delete x.eq[s];await this.say(`${this.nm(a)} ใช้มอเตอร์กระแสสลับ ได้ ${CN[u.k]} จาก${this.nm(x)}`,{a:a.i,b:x.i,card:u});await this.gain(a,2)}}
+    const[x,s]=op,u=x.eq[s],v=a.eq[s];a.tes=true;a.eq[s]=u;if(v)x.eq[s]=v;else delete x.eq[s];if(v&&s=='weapon'&&WEAP[v.k]>WEAP[u.k])this.helped(a,x);else this.seen(a,x,.7);await this.say(`${this.nm(a)} ใช้มอเตอร์กระแสสลับ ได้ ${CN[u.k]} จาก${this.nm(x)}`,{a:a.i,b:x.i,card:u});await this.gain(a,2)}}
   if(played&&a.alive){a.cnt++;if(a.has('fibonacci')&&a.cnt==3)await this.gain(a,1+(a.hand.length<4),'ลำดับฟีโบนัชชี')}return true}
  async turn(a){this.turns++;a.tn=(a.tn||0)+1;this.now=a.i;Object.assign(a,{shots:0,cnt:0,fa:0,cop:false,dar:false,cur:false,tes:false,e2:false,pri:false,seen:null,once:new Set()});const H=this.me(a);await this.say(`ตาของ${this.nm(a)}`,{a:a.i,turn:1});
-  for(const q of this.alive(a.i+1))if(q!==a&&q.down.length&&q.alive){const c=q.down[0],aim=AIM.includes(c.k),ts=aim?this.targets(q,c.k):[];if(aim&&!ts.length)continue;
+  for(const q of this.alive(a.i+1))if(q!==a&&q.down.length&&q.alive){const c=q.down[0],aim=AIM.includes(c.k);let ts=aim?this.targets(q,c.k):[];if(aim&&!ts.length)ts=this.targets(q,c.k,true);if(aim&&!ts.length)continue;   // opening it still draws 4
+   
    if(this.me(q)&&!await this.ask(q,{t:'opts',title:`โปรแกรมแรก: เปิดใช้ ${CN[c.k]} ตอนนี้ไหม (จั่ว 4)`,opts:[['เปิดใช้',true],['รอก่อน',false]]}))continue;
    const t=aim?await this.pick(q,ts,c.k,`${CN[c.k]}: เลือกเป้าหมาย`):null;if(aim&&!t)continue;q.down=[];await this.gain(q,4,'โปรแกรมแรก');await this.usetrick(q,c,t);if(!a.alive)return}
   if(a.has('galileo')){const t=this.one(this.others(a));a.seen=t.i;const h=t.hand.filter(c=>c.s=='ast'||c.s=='phy');let c=null;
@@ -214,7 +242,7 @@ class Game{
    else{const q=await this.flip(a,`แล็บระเบิดหน้า${this.nm(a)}`,'bomb');if(q)this.dis.push(q);if(q?.s=='chem'){this.dis.push(c);await this.hurt(a,3,'bomb')}else{const x=this.alive(a.i+1).find(x=>!x.judge.some(z=>z.k=='bomb'));x?x.judge.push(c):this.dis.push(c);if(x)await this.say(`แล็บระเบิดไม่ระเบิด ส่งต่อให้${this.nm(x)}`,{a:x.i})}}
    if(!a.alive)return}
   const got=await this.gain(a,2);if(a.has('mendel')&&got.length==2&&got[0].s==got[1].s)await this.gain(a,5,'ถั่วลันเตา');if(a.has('dalton'))await this.gain(a,1,'ทฤษฎีอะตอม');
-  const m0=a.hand.length;if(!skip)for(let i=0;i<(H?1e4:60);i++){const o=this.acts(a);let x;if(H)x=await this.ask(a,{t:'act',acts:o});else x=o.length?this.choose(a,o):null;if(!x)break;await this.do(a,x);this.o.check&&this.verify();if(!a.alive)return}
+  const m0=a.hand.length;if(!skip)for(let i=0;i<(H?1e4:60);i++){const o=this.acts(a);let x;if(H)x=await this.ask(a,{t:'act',acts:o});else x=o.length?this.choose(a,o):null;if(!x)break;const ok=await this.do(a,x);if(ok!==false)this.log('act',{p:a.i,k:x[0],c:x[1]?x[1].k+':'+x[1].s:undefined});this.sound();this.o.check&&this.verify();if(!a.alive)return}
   const few=n=>a.hand.length<n;
   if(a.has('lovelace')&&!a.down.length){const h=a.hand.filter(c=>TRICKS[c.k]&&c.k!='negate'&&c.k!='bomb');let c;if(h.length){if(H)c=(await this.ask(a,{t:'cards',title:'โปรแกรมแรก: คว่ำกลยุทธ์ไว้ 1 ใบ',cards:h,min:1,max:1,ok:'คว่ำใบนี้',skip:'ไม่คว่ำ'}))?.[0];else if(this.yes(a))c=this.one(h);if(c){rm(a.hand,c);a.down=[c];await this.say(`${this.nm(a)} คว่ำกลยุทธ์ไว้ 1 ใบ`,{a:a.i})}}else await this.gain(a,2,'เครื่องแต่งเพลง')}
   if(a.has('watt')&&few(4))await this.gain(a,Math.min(3,4-a.hand.length),'เครื่องควบแน่นแยก');
@@ -229,6 +257,6 @@ class Game{
   if(x>0){const out=H?await this.ask(a,{t:'cards',title:`ไพ่เกินชีวิต ทิ้ง ${x} ใบ`,cards:[...a.hand],min:x,max:x,ok:'ทิ้ง'}):this.worst(a,x);for(const c of out)this.drop(a,c);await this.say(`${this.nm(a)} ทิ้งไพ่ ${x} ใบ`,{a:a.i,soft:1})}
   if(a.has('noether'))await this.gain(a,1+few(3),'ทฤษฎีบทเนอเทอร์')}
  verify(){const a=[...this.d,...this.dis,...this.p.flatMap(p=>[...p.hand,...Object.values(p.eq),...p.judge,...p.down])];if(a.length!=112||new Set(a.map(c=>c.i)).size!=112)throw Error('cards '+a.length);for(const p of this.p)if(p.life>p.max||p.alive&&p.life<1||Object.entries(p.eq).some(([s,c])=>SLOT[c.k]!=s))throw Error('state')}
- async play(cap=600){let i=this.roles?this.roles.indexOf('lord'):this.o.first??this.rnd()*this.p.length|0;try{while(this.turns<cap){if(this.p[i].alive){await this.turn(this.p[i]);this.o.check&&this.verify()}i=(i+1)%this.p.length}}catch(e){if(!(e instanceof Over))throw e;if(this.stop)return null;this.o.check&&this.verify();return this.win?this.win.seats[0]:this.p.find(p=>p.alive).i}return null}
+ async play(cap=600){let i=this.roles?this.roles.indexOf('lord'):this.o.first??this.rnd()*this.p.length|0;try{while(this.turns<cap){if(this.p[i].alive){await this.turn(this.p[i]);this.sound();this.o.check&&this.verify()}i=(i+1)%this.p.length}}catch(e){if(!(e instanceof Over))throw e;if(this.stop)return null;this.o.check&&this.verify();return this.win?this.win.seats[0]:this.p.find(p=>p.alive).i}return null}
 }
 if(typeof module!='undefined')module.exports={ROLES,RN,Game,CH,SY,COUNT,CN,SLOT,TRICKS,WEAP,Over};
