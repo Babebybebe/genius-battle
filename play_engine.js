@@ -65,7 +65,7 @@ class Game{
   if(a.role=='rebel'){if(t.role=='lord')return 1;return pool.every(k=>k=='rebel')?-1:!has('rebel')?.7:.15-x}
   if(t.role=='lord')return -1;
   // the leader waits instead of killing the helper, and only hits back at whoever hits the leader. A blow always counts; a stolen card or a trick does not undo a helper who clearly earned trust (sim/replay18.js). If their fight drags on, the leader takes the more suspicious one
-  if(a.role=='lord'&&this.late()){const o=this.others(a).find(x=>x!==t);if(this.turned?.size==1)return this.turned.has(t.i)?1:-.3;return this.turns-(this.since??=this.turns)<(this.o.patience??36)||this.ev[t.i]<=this.ev[o.i]?-.3:1}
+  if(a.role=='lord'&&this.late()){const o=this.others(a).find(x=>x!==t);if(this.turned?.size==1)return this.turned.has(t.i)?1:-.3;return this.turns-(this.since??=this.turns)<(this.o.patience??36)||this.ev[t.i]<this.ev[o.i]||this.ev[t.i]==this.ev[o.i]&&t.i<o.i?-.3:1}   // equally trusted: still pick one, or a leader with Cantor hoards every card and the game never ends
   // the leader with no helper left: the one who clearly acts for the leader must be the spy. Leave them alone and beat the rebels together (sim/lord_test.js)
   if(a.role=='lord'&&!has('loyal')&&has('rebel')&&has('spy')){const l=this.others(a).sort((x,y)=>this.ev[x.i]-this.ev[y.i]);if(t===l[0]&&l.length>1&&this.ev[l[1].i]-this.ev[t.i]>=.3&&this.ev[t.i]<=.3)return -.3}
    // the only helper knows everyone else is an enemy, but the one who clearly acts for the leader is the spy: beat the rebels first, like the leader does
@@ -202,8 +202,10 @@ class Game{
   if(a.has('nobel')&&!a.once.has('nobel')&&a.hand.length&&near.length)o.push(['nobel']);
   if(a.has('curie')&&!a.cur&&a.life>a.max-1)o.push(['curie']);
   if(a.has('tesla')&&!a.tes&&O.some(x=>Object.keys(x.eq).length)&&Object.keys(a.eq).length<4)o.push(['tesla']);return o}
+ // a new weapon over the old one: only when the old one reaches no enemy and the new one does, with a Refute ready (from a real game log)
+ swap(a,c){if(this.o.noSwap||SLOT[c.k]!='weapon'||a.shots>0||!a.hand.some(x=>this.isA(a,x)))return false;const F=this.foes(a,this.others(a)),r=this.rng(a);return F.length>0&&!F.some(x=>this.dist(a,x)<=r)&&F.some(x=>this.dist(a,x)<=WEAP[c.k])}
  choose(a,o){o=o.filter(x=>this.fits(a,x));if(!o.length)return null;if(!this.smart(a))return this.rnd()<.1?null:this.one(o);const O=this.others(a),h=a.hand;
-  const s=([k,c])=>{switch(k){case'H':return this.healT(a)?60:0;case'T':return a.eq[SLOT[c.k]]?0:80;case'curie':return a.life>=3||a.life==2&&h.some(x=>x.k=='H')?90:0;case'tesla':return O.some(t=>Object.keys(t.eq).some(s=>!a.eq[s]))?78:0;
+  const s=([k,c])=>{switch(k){case'H':return this.healT(a)?60:0;case'T':return a.eq[SLOT[c.k]]?this.swap(a,c)?68:0:80;case'curie':return a.life>=3||a.life==2&&h.some(x=>x.k=='H')?90:0;case'tesla':return O.some(t=>Object.keys(t.eq).some(s=>!a.eq[s]))?78:0;
    case'K':return{grant:92,joint:88,steal:75,dismantle:74,suspend:72,revolt:58,oral:58,meeting:85,prize:a.life<a.max||this.roles?45:0,bomb:56,debate:h.filter(x=>this.isA(a,x)).length>1?54:0}[c.k];
    case'A':return c.k=='A'?65:h.filter(x=>x.k=='P').length>=1?35:0;case'lever':return h.some(x=>SLOT[x.k])?66:0;case'two':return Math.min(...h.map(val))<=6?40:0;case'pasteur':return a.life<a.max?70:64;case'nobel':return Math.min(...h.map(val))<=6?45:0;case'darwin':return h.some(x=>val(x)<=5)?30:0}};
   const w=o.map(x=>[s(x),this.rnd(),x]).sort((x,y)=>y[0]-x[0]||y[1]-x[1])[0];return w[0]>0?w[2]:null}
