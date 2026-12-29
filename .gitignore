@@ -17,6 +17,7 @@
 !/play_roles_test.js
 !/play.py
 !/voices.py
+!/voices_gemini.py
 !/voice/
 /voice/*
 !/voice/words.json
@@ -71,6 +72,7 @@
 !/sim/oddities.js
 !/sim/mate_test.js
 !/sim/mate_case.js
+!/sim/beg_test.js
 !/sim/helper_test.js
 !/sim/helper_sum.py
 !/sim/flask_test.js

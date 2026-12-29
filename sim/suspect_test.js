@@ -9,4 +9,13 @@ const {Game}=require('../play_engine.js');let n=0;const ok=(x,m)=>{if(!x)throw E
  g=mk();[L,h]=g.p;h.life=h.max;L.life=1;await g.trick(h,'prize');ok(g.ev[1]<0&&L.life==2,'everyone healed while only others needed it');g=mk();[L,h]=g.p;h.life=1;L.life=1;await g.trick(h,'prize');ok(g.ev[1]==0,'healed for their own sake: says nothing');
  g=mk();[L,h,r]=g.p;for(const p of g.p)p.hand=[];h.hand=[{k:'negate',s:'bio',n:0}];g.ev=[0,-2,2,0,0];g.rnd=()=>.1;const e=[...g.ev];ok(await g.negated(r,L,'steal',true)&&g.ev[1]<e[1],'a veto that protects the leader');
  g=mk();[L,h,r]=g.p;g.p[2].alive=g.p[3].alive=false;const s=g.p[4];g.ev=[0,1.5,0,0,-1.5];g.seen(h,s);ok(g.ev[1]==1.5&&!g.foes(L,[h,s]).length,'rebels gone: helper and spy fight, the leader waits');g.seen(s,L);ok(g.foes(L,[h,s])[0]===s,'hits back at whoever hits the leader');ok(g.foes(h,[L,s])[0]===s,'the helper knows the spy');
+ // against whoever went for the leader = friendlier, in every way of doing it (user rule)
+ for(const[w,m]of[[1,'attack'],[.7,'trick'],[.4,'peek']]){g=mk();[L,h,r]=g.p;g.seen(r,L);g.seen(h,r,w);ok(g.ev[1]<=-w,m+' on the one who hit the leader')}
+ g=mk();[L,h,r]=g.p;g.seen(r,L);h.eq.weapon={k:'babbage',s:'eng',i:900};h.eq.near={k:'rocket',s:'eng',i:901};h.hand=[{k:'A',s:'mat',i:902}];g.foes=()=>[r];g.pick=async()=>g.p[3];const e3=g.ev[1];await g.do(h,['A',h.hand[0]]);ok(g.ev[1]<e3-.5,'also as the second target of Babbage');
+ g=mk();[L,h,r]=g.p;g.p[3].alive=g.p[4].alive=false;g.seen(r,L);const q=g.ev[2];g.seen(h,r);ok(g.ev[1]<=-1,'one helper and one rebel left: still counts');g.seen(r,h);ok(g.ev[2]==q,'and the one who hit the leader gets nothing for hitting back');
+ // from the log of 29 Dec 14:48
+ g=mk();[L,h,r]=g.p;g.seen(h,r,.7);const e0=g.ev[1];ok(e0>0,'a trick on someone unknown looks a little bad');g.seen(r,L);ok(g.ev[1]<0,'they turn out to go for the leader: the doubt is taken back');const e1=g.ev[1];g.seen(r,L);ok(g.ev[1]==e1,'only once');
+ g=mk();[L,h,r]=g.p;g.ev=[0,.2,3,0,0];ok(g.foes(L,[h]).length==0&&g.foes(L,[r]).length==1,'the leader does not beat up a small doubt while someone clearly went for them');
+ g=mk();[L,h,r]=g.p;g.ev=[0,0,1,0,0];r.life=r.max;g.p[3].life=2;r.hand=[];g.p[3].hand=[];g.rnd=()=>.5;ok(g.hate(h,r)>g.hate(h,g.p[3])&&g.foes(h,g.p.slice(2)).length==3,'the last helper: everyone is an enemy, first those who showed it');
+ g=new Game([['watt','hooke'],['wright','pasteur']],{bot:'smart',human:0,ask:s=>{ok(s.imm.join()=='1','warned about immunity');return null}});g.p[1].imm=new Set(['suspend']);await g.pick(g.p[0],[g.p[1]],'suspend');
  console.log('suspect tests passed:',n)})().catch(e=>{console.error(e);process.exit(1)});

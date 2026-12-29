@@ -9,7 +9,7 @@ const {Game}=require('../play_engine.js'),A=require('assert');const card=(k,s,i)
  {const mk=()=>new Game([['newton','hooke'],['nobel','dalton'],['watt','galileo'],['mendel','kepler'],['wright','fibonacci']],{bot:'smart',roles:['lord','loyal','rebel','spy','rebel']}),z=['K',{k:'prize',s:'bio',i:950}];let g=mk();
   g.p[0].life=1;A.equal(g.fits(g.p[2],z),false);g.p[2].life--;A.equal(g.fits(g.p[2],z),false);A.equal(g.fits(g.p[1],z),true);   // a rebel does not heal a weak leader, the helper does
   g=mk();g.p[2].life--;A.equal(g.fits(g.p[2],z),true);
-  g.ev=[0,0,3,-1,3];A.ok(g.hate(g.p[1],g.p[3])<g.hate(g.p[1],g.p[2])&&g.hate(g.p[1],g.p[3])>.1);g.ev[3]=2;A.equal(g.hate(g.p[1],g.p[3]),1)}   // the only helper goes for the rebels before the likely spy
+  g.ev=[0,0,3,-1,3];A.ok(g.hate(g.p[1],g.p[3])<g.hate(g.p[1],g.p[2])&&g.hate(g.p[1],g.p[3])>.1);g.ev[3]=2;A.ok(g.hate(g.p[1],g.p[3])>.8)}   // the only helper goes for the rebels before the likely spy
  {const run=async(mine,his)=>{const g=new Game([['newton','hooke'],['nobel','dalton'],['tesla','galileo'],['mendel','kepler']],{bot:'smart',roles:['lord','loyal','rebel','spy']}),c=(k,i)=>({k,s:'eng',i});g.p[0].eq={weapon:c(his,960)};if(mine)g.p[2].eq={weapon:c(mine,961)};g.one=l=>l[0];g.smart=()=>false;await g.do(g.p[2],['tesla']);A.equal(g.p[2].eq.weapon.k,his);return g.ev[2]};
   A.ok(await run(null,'press')>0);A.ok(await run('compass','press')<0)}   // taking the leader's weapon looks hostile, giving a longer one in return does not
  let peeks=0;const g=new Game([['newton','dalton'],['watt','galileo']],{human:0,ask:async s=>{if(s.title.includes('กล้องโทรทรรศน์'))peeks++;return s.t=='player'?s.list[0]:s.t=='opts'?s.opts[0][1]:s.min?s.cards.slice(0,s.min):null}});

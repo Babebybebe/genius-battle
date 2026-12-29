@@ -30,7 +30,7 @@ function build(v){const n=v.p.length,rot=i=>(i-v.me+n)%n,G=Object.create(Game.pr
  Object.assign(G,{o:{names:nm},human:0,roles:v.roles?[1]:null,now:v.now==null?null:rot(v.now),d:Array(v.dn),dis:Array(v.xn).fill(v.xt),left:v.left,n,me_:v.me,rot});G.said={};v.said?.forEach((r,i)=>{if(r)G.said[rot(i)]={r}});
  G.p=v.p.map((_,j)=>{const q=v.p[(j+v.me)%n];return Object.assign(Object.create(Player.prototype),q,{i:j,f:q.ch.flatMap(c=>CH[c].slice(1)),hand:Array.isArray(q.hand)?q.hand:Array(q.hand).fill(0),down:Array.isArray(q.down)?q.down:Array(q.down).fill(0)})});return G}
 function wantOf(a){const w={...a},s=i=>g.p[g.rot(i)],hc=new Map(g.p[0].hand.map(c=>[c.i,c])),C=c=>hc.get(c.i)||c,id=a.id,go=v=>{if(want!==w)return;want=null;sel=[];draw();post({do:'answer',id,v}).then(r=>{if(r.err)want||take(S)})},abs=p=>(p.i+g.me_)%g.n;
- if(a.show)w.show=a.show.map(C);if(a.cards){const m=new Map((w.show||[]).map(c=>[c.i,c]));w.cards=a.cards.map(c=>m.get(c.i)||C(c))}if(a.who!=null)w.who=s(a.who);if(a.take!=null)w.take=s(a.take);if(a.list)w.list=a.list.map(s);
+ if(a.show)w.show=a.show.map(C);if(a.cards){const m=new Map((w.show||[]).map(c=>[c.i,c]));w.cards=a.cards.map(c=>m.get(c.i)||C(c))}if(a.who!=null)w.who=s(a.who);if(a.take!=null)w.take=s(a.take);if(a.list)w.list=a.list.map(s);if(a.imm)w.imm=a.imm.map(i=>s(i).i);
  if(a.acts)w.acts=a.acts.map(([k,i])=>i==null?[k]:[k,hc.get(i)]);if(a.opts&&a.take==null)w.opts=a.opts.map((o,i)=>[o[0],i]);
  w.done=v=>go(a.t=='act'?(v?w.acts.indexOf(v):-1):a.t=='cards'?(v?v.map(c=>c.i):null):a.t=='player'?(v?abs(v):null):a.take!=null?w.opts.findIndex(o=>o[1]===v):v);return w}
 function take(m){if(stale(m.v))return;const was=S;S=m;

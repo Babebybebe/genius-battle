@@ -49,11 +49,12 @@ class Game{
  suspect(i,d){this.ev[i]=Math.max(-4,Math.min(4,this.ev[i]+d))}
  // rebels gone, helper and spy still hidden: those two must fight each other, so their blows say nothing (from a real game log; sim/endgame_test.js)
  late(){const h=r=>this.p.filter(x=>x.alive&&x.role==r).length;return !!this.roles&&!h('rebel')&&h('spy')==1&&h('loyal')==1}
+ // (in duel() going against the one who hit the leader still counts, see seen())
  // spy gone, one helper and one rebel still hidden: same thing, only what they do to the leader tells them apart (sim/duel_test.js)
  duel(){const h=r=>this.p.filter(x=>x.alive&&x.role==r).length;return !h('spy')&&h('rebel')==1&&h('loyal')==1}
- seen(a,t,w=1){if(!this.roles||a===t||a.role=='lord')return;{const m=(this.felt??=this.p.map(()=>this.p.map(()=>0)))[t.i];m[a.i]=Math.max(-1.5,Math.min(1.5,m[a.i]-(w>0?.45:.8)*w))}if(this.late()){if(t.role!='lord')return;const o=this.others(a).find(x=>x!==t);if(w>=1||w>=.7&&(this.o.loose||this.ev[a.i]+w-this.ev[o.i]>=-1))(this.turned??=new Set()).add(a.i)}else if(!this.o.noDuel&&this.duel()&&t.role!='lord')return;const e=this.ev[t.i],b=this.ev[a.i];this.suspect(a.i,t.role=='lord'?w:-(w>0&&e<-.3?1:.7)*w*Math.tanh((e-.5)/1.5));if(w>0)(this.hitBy??=[]).push([a.i,t.i,w,this.ev[a.i]-b])
-  // going after someone who went after the leader: extra trust (user rule)
-  if(w>0){this.struck??=new Set();if(t.role=='lord')this.struck.add(a.i);else if(this.struck.has(t.i))this.suspect(a.i,-w)}}
+ seen(a,t,w=1){if(!this.roles||a===t||a.role=='lord')return;{const m=(this.felt??=this.p.map(()=>this.p.map(()=>0)))[t.i];m[a.i]=Math.max(-1.5,Math.min(1.5,m[a.i]-(w>0?.45:.8)*w))}if(this.late()){if(t.role!='lord')return;const o=this.others(a).find(x=>x!==t);if(w>=1||w>=.7&&(this.o.loose||this.ev[a.i]+w-this.ev[o.i]>=-1))(this.turned??=new Set()).add(a.i)}else if(!this.o.noDuel&&this.duel()&&t.role!='lord'){if(w>0&&this.struck?.has(t.i)&&!this.struck.has(a.i))this.suspect(a.i,-w);return}const e=this.ev[t.i],b=this.ev[a.i];this.suspect(a.i,t.role=='lord'?w:-(w>0&&e<-.3?1:.7)*w*Math.tanh((e-.5)/1.5));if(w>0)(this.hitBy??=[]).push([a.i,t.i,w,this.ev[a.i]-b])
+  // going after someone who went after the leader: extra trust (user rule). Whoever went after them before that was right too: the doubt is taken back, with half the extra trust
+  if(w>0){this.struck??=new Set();if(t.role=='lord'){if(!this.struck.has(a.i)&&!this.o.noBack)for(const h of this.hitBy||[])if(h[1]==a.i&&h[0]!=a.i&&!this.struck.has(h[0])&&this.p[h[0]].alive){this.suspect(h[0],-Math.max(h[3],0)-.5*h[2]);h[3]=0}this.struck.add(a.i)}else if(this.struck.has(t.i))this.suspect(a.i,-w)}}
  // a player tells everyone a side (true or not). Each bot weighs the word on its own: a small push, less for the doubtful, gone when the deeds say otherwise or the story changes (sim/claim_test.js)
  claim(i,r){const p=this.p[i],o=(this.said??={})[i];if(!this.roles||!p.alive||p.role=='lord'||!['loyal','rebel','spy'].includes(r)||o?.r==r||o?.n>2)return null;
   this.said[i]={r,n:(o?.n||0)+1,t:this.p.map(()=>.5+this.rnd()/2)};const l=this.p.find(x=>x.role=='lord'),w=l.i!=i&&l.alive&&!this.me(l)&&this.smart(l)?this.word(l,p):null;
@@ -85,7 +86,10 @@ class Game{
   if(a.role=='lord'&&!has('loyal')&&has('rebel')&&has('spy')){const l=this.others(a).sort((x,y)=>this.ev[x.i]-this.ev[y.i]);if(t===l[0]&&l.length>1&&this.ev[l[1].i]-this.ev[t.i]>=.3&&this.ev[t.i]<=.3)return -.3}
    // the only helper knows everyone else is an enemy, but the one who clearly acts for the leader is the spy: beat the rebels first, like the leader does
   if(a.role=='loyal'&&!has('loyal')&&has('rebel')&&has('spy')){const l=this.others(a).filter(y=>y.role!='lord').sort((x,y)=>this.ev[x.i]-this.ev[y.i]);if(t===l[0]&&l.length>1&&this.ev[l[1].i]-this.ev[t.i]>=.3&&this.ev[t.i]<=.3)return .11}
- return !has('loyal')?1:!has('rebel')&&!has('spy')?-1:x}
+  // the leader has someone who clearly went for them: do not beat up a player over one small doubt (from a real game log)
+  if(a.role=='lord'&&!this.o.noWait&&has('loyal')&&x>0&&x<.3&&this.others(a).some(y=>y!==t&&this.ev[y.i]>=1))return .05;
+  // everyone left is an enemy: start with those who showed it, not with someone who did nothing yet
+ return !has('loyal')?this.o.noFocus?1:.6+.4*x:!has('rebel')&&!has('spy')?-1:x}
  // who a bot would give a life to: itself first, then someone it trusts. People choose for themselves
  friend(a,t){return !!this.roles&&this.hate(a,t)<-.5}
  healT(a){if(a.life<a.max&&(!this.smart(a)||a.life<=2||a.hand.length>a.life))return a;const l=this.others(a).filter(t=>t.life<Math.min(t.max,t.role=='lord'?3:2)&&this.friend(a,t));return l.length&&(a.life>2||a.hand.filter(c=>c.k=='H').length>1)?best(l,t=>(t.role=='lord'?9:0)-t.life):null}
@@ -119,9 +123,12 @@ class Game{
   if(p.has('curie')&&why!='curie'&&!p.once.has('curie')){p.once.add('curie');await this.gain(p,2,'รถเอกซเรย์ Petites Curies')}
   if(p.has('hooke')&&why!='curie'&&!p.once.has('hooke')){p.once.add('hooke');await this.gain(p,n+(p.hand.length<2),'กฎของฮุก')}}
  // out of lives with no card of their own: the others are asked in turn order. This part is not in sim/game.py: without sides its bots never save each other
- async rescue(p){for(const q of this.alive(p.i+1)){while(q!==p&&p.life<1){const h=q.hand.filter(c=>c.k=='H'),need=1-p.life,hide=this.me(q)&&this.human?.size>1,won=this.roles?p.role=='lord'&&(q.role=='rebel'||q.role=='spy'&&this.alive().length==2):this.alive().length==2;if(!h.length&&!hide)break;
-   const go=this.me(q)?await this.ask(q,{t:'opts',title:`${this.nm(p)} ชีวิตหมด ใช้แรงบันดาลใจช่วยไหม${need>1?` (ต้องใช้ ${need} ใบ)`:''}${won?' · ถ้าไม่มีใครช่วย คุณชนะ':''}${h.length?'':' · คุณไม่มี'}`,opts:h.length?won?[['ไม่ช่วย',false],['ช่วย',true]]:[['ช่วย',true],['ไม่ช่วย',false]]:[['ไม่ช่วย',false]]}):this.friend(q,p)&&(p.role=='lord'&&q.role!='spy'||h.length>=need&&q.life>1)&&this.yes(q);
-   if(!go)break;this.drop(q,h[0]);p.life++;this.seen(q,p,p.role=='lord'?-2.5:-1);if(p.role=='lord')this.turned?.delete(q.i);await this.say(`${this.nm(q)} ใช้แรงบันดาลใจช่วย${this.nm(p)}`,{a:q.i,b:p.i,card:h[0],lbl:'ช่วยชีวิต',to:'ช่วย',fx:this.short(p)})}if(p.life>0)return true}return false}
+ // a person may first ask one player by name (user wish): that one answers first, and a bot that is asked helps when it only leans towards a friend
+ async rescue(p){let L=this.alive(p.i+1).filter(q=>q!==p),to=null;if(this.me(p)&&this.roles&&L.length){to=await this.ask(p,{t:'player',title:'คุณชีวิตหมด ขอให้ใครช่วยไหม',list:L,cancel:true,no:'ไม่ขอ'});
+   if(L.includes(to)){L=[to,...L.filter(q=>q!==to)];await this.say(`${this.nm(p)} ขอให้${this.nm(to)} ช่วยชีวิต`,{a:p.i,b:to.i})}else to=null}
+  for(const q of L){while(q!==p&&p.life<1){const h=q.hand.filter(c=>c.k=='H'),need=1-p.life,hide=this.me(q)&&this.human?.size>1,won=this.roles?p.role=='lord'&&(q.role=='rebel'||q.role=='spy'&&this.alive().length==2):this.alive().length==2;if(!h.length&&!hide)break;
+   const go=this.me(q)?await this.ask(q,{t:'opts',title:`${this.nm(p)} ชีวิตหมด ${q===to?'ขอให้คุณช่วย ':''}ใช้แรงบันดาลใจช่วยไหม${need>1?` (ต้องใช้ ${need} ใบ)`:''}${won?' · ถ้าไม่มีใครช่วย คุณชนะ':''}${h.length?'':' · คุณไม่มี'}`,opts:h.length?won?[['ไม่ช่วย',false],['ช่วย',true]]:[['ช่วย',true],['ไม่ช่วย',false]]:[['ไม่ช่วย',false]]}):(this.friend(q,p)||q===to&&this.smart(q)&&this.hate(q,p)<-.15)&&(p.role=='lord'&&q.role!='spy'||h.length>=need&&q.life>1)&&this.yes(q);
+   if(!go)break;this.drop(q,h[0]);p.life++;this.seen(q,p,p.role=='lord'?-2.5:-1);if(p.role=='lord')this.turned?.delete(q.i);await this.say(`${this.nm(q)} ใช้แรงบันดาลใจช่วย${this.nm(p)}`,{a:q.i,b:p.i,card:h[0],lbl:'ช่วยชีวิต',to:'ช่วย',fx:this.short(p)})}if(p.life>0)return true;if(q===to)await this.say(`${this.nm(q)} ไม่ได้ช่วย`,{a:q.i,soft:1})}return false}
  // a card or skill that leaves t better off: a and t look a little more like one side (user rule: a small amount). Attacks never count, or rebels could hide behind them
  helped(a,t){this.seen(a,t,-.35)}
  // a dead rebel's role is shown: everyone who had a part in it is trusted more, by how much they did; the last blow counts extra (user rule)
@@ -207,7 +214,7 @@ class Game{
  // bots pass over people the trick cannot touch (Pasteur right after the same trick); a person may still choose them. every = also those
  targets(a,k,every){const O=this.others(a).filter(x=>every||this.me(a)||!(x.has('pasteur')&&x.imm.has(k))),any=x=>x.hand.length||Object.keys(x.eq).length;
   if(k=='steal')return O.filter(x=>any(x)&&(a.has('leavitt')||this.dist(a,x)<=1));if(k=='dismantle')return O.filter(any);if(k=='suspend')return O.filter(x=>!x.judge.some(c=>c.k=='suspend'));return O}
- async pick(a,ts,k='A',title='เลือกเป้าหมาย',cancel=true){if(this.me(a))return this.ask(a,{t:'player',title,list:ts,cancel});ts=this.foes(a,ts);if(!ts.length)return null;if(!this.smart(a))return this.one(ts);if(k=='suspend')return best(ts,t=>t.hand.length+this.rnd());
+ async pick(a,ts,k='A',title='เลือกเป้าหมาย',cancel=true){if(this.me(a))return this.ask(a,{t:'player',title,list:ts,cancel,imm:AIM.includes(k)?ts.filter(t=>t.has('pasteur')&&t.imm.has(k)).map(t=>t.i):[]});ts=this.foes(a,ts);if(!ts.length)return null;if(!this.smart(a))return this.one(ts);if(k=='suspend')return best(ts,t=>t.hand.length+this.rnd());
   const w=new Map(ts.map(t=>[t,(this.roles?this.hate(a,t)*8+this.hurtMate(a,t)*1.5:0)-(t.life*2+t.hand.length*.6+this.rnd()+(a.has('galileo')&&t.i==a.seen&&k=='A'?t.hand.some(c=>this.isP(t,c))?3:-3:0))]));return best(ts,t=>w.get(t))}
  acts(a){const o=[],w=a.weapon,O=this.others(a),near=this.near(a),can=a.shots<1||w=='press',ts=a.has('copernicus')&&!a.cop?O:near;
   for(const c of a.hand){const k=c.k;if(this.isA(a,c)&&can&&ts.length)o.push(['A',c]);if(k=='H'&&(this.me(a)?this.alive().some(x=>x.life<x.max):this.healT(a)))o.push(['H',c]);if(SLOT[k])o.push(['T',c]);if(TRICKS[k]&&k!='negate'&&!(AIM.includes(k)&&!this.targets(a,k).length))o.push(['K',c])}
@@ -235,7 +242,7 @@ class Game{
    await this.say(`${this.nm(a)} โจมตี${this.nm(t)}ด้วย ${cs.map(cn).join(' + ')}`,{a:a.i,b:t.i,card:cs[0],atk:1,fx:FX.A});
    if(far)await this.gain(a,1,'ดวงอาทิตย์เป็นศูนย์กลาง');if(cat)await this.gain(a,1,'แมวของชเรอดิงเงอร์');
    const T=[t];if(a.weapon=='babbage'){let e=near.filter(x=>x!==t);if(H){for(let i=0;i<1&&e.length;i++){const x=await this.ask(a,{t:'player',title:'เครื่องวิเคราะห์แบบเบจ: ตีเพิ่มอีก 1 คน',list:e,cancel:true,no:'ไม่ตีเพิ่ม'});if(!x)break;T.push(x);e=e.filter(y=>y!==x)}}else T.push(...this.shuf(this.foes(a,e)).slice(0,1))}
-   await this.attack(a,T,cs)}
+   for(const x of T.slice(1))this.seen(a,x);await this.attack(a,T,cs)}   // the second one hit with Babbage's engine counts too
   else if(k=='H'){const l=this.alive(a.i).filter(x=>x.life<x.max),t=!H?this.healT(a):l.length==1&&l[0]===a?a:await this.ask(a,{t:'player',title:'แรงบันดาลใจ: ฟื้น 1 ชีวิตให้ใคร',list:l,cancel:true});if(!t)return false;this.drop(a,c);t.life++;if(t===a)await this.say(`${this.nm(a)} ใช้แรงบันดาลใจ ฟื้น 1 ชีวิต`,{a:a.i,card:c});else{this.seen(a,t,-.7);await this.say(`${this.nm(a)} ใช้แรงบันดาลใจ ฟื้น 1 ชีวิตให้${this.nm(t)}`,{a:a.i,b:t.i,card:c,lbl:'ฟื้นชีวิต',to:'ให้'})}}
   else if(k=='T'){rm(a.hand,c);const s=SLOT[c.k];if(a.eq[s])this.dis.push(a.eq[s]);a.eq[s]=c;await this.say(`${this.nm(a)} ติดตั้ง ${cn(c)}`,{a:a.i,card:c,lbl:'ติดตั้งเครื่องมือ',put:c.i,fx:FX[c.k]});for(const q of this.p)if(q.alive&&q.has('faraday')&&q.fa<=3){q.fa++;await this.gain(q,1,'เหนี่ยวนำแม่เหล็กไฟฟ้า')}}
   else if(k=='K'){let t=null;if(AIM.includes(c.k)){t=await this.pick(a,this.targets(a,c.k),c.k,`${CN[c.k]}: เลือกเป้าหมาย`);if(!t)return false}await this.usetrick(a,c,t)}

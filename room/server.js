@@ -22,7 +22,7 @@ function value(s,v){
  if(v===null)return s.skip||!s.max?null:undefined;
  if(!Array.isArray(v)||v.length<s.min||v.length>s.max||new Set(v).size!=v.length)return undefined;const c=v.map(i=>s.cards.find(c=>c.i===i));return c.every(Boolean)?c:undefined}
 function answer(v){const q=pend,r=value(q.s,v);if(r===undefined&&!(q.s.t=='opts'&&q.s.opts[v]))return false;clearTimeout(q.to);pend=null;q.done(r);return true}
-const spec=q=>{const s=q.s,o={id:q.id,left:q.end-Date.now(),t:s.t,title:s.title,help:s.help,ok:s.ok,skip:s.skip,no:s.no,min:s.min,max:s.max,pool:s.pool,cancel:s.cancel,multi:s.multi};
+const spec=q=>{const s=q.s,o={id:q.id,left:q.end-Date.now(),t:s.t,title:s.title,help:s.help,ok:s.ok,skip:s.skip,no:s.no,min:s.min,max:s.max,pool:s.pool,cancel:s.cancel,multi:s.multi,imm:s.imm};
  if(s.cards)o.cards=s.cards;if(s.show)o.show=s.show;if(s.who)o.who=s.who.i;if(s.take)o.take=s.take.i;if(s.list)o.list=s.list.map(p=>p.i);if(s.acts)o.acts=s.acts.map(([k,c])=>[k,c?.i]);if(s.opts)o.opts=s.opts.map(x=>[x[0],s.take?x[1]:null]);return o};
 function view(me){const v=me.seat;if(!g||v==null)return null;const end=ph=='end';
  return{me:v,said:g.p.map(p=>g.said?.[p.i]?.r||null),now:g.now,roles:!!g.roles,left:g.roles?count(g.p.filter(p=>p.alive).map(p=>p.role)):null,dn:g.d.length,xn:g.dis.length,xt:g.dis.at(-1)||null,names:g.o.names,shown,log:me.log.slice(-40),
