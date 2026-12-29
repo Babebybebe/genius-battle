@@ -51,7 +51,7 @@ class Game{
  late(){const h=r=>this.p.filter(x=>x.alive&&x.role==r).length;return !!this.roles&&!h('rebel')&&h('spy')==1&&h('loyal')==1}
  // spy gone, one helper and one rebel still hidden: same thing, only what they do to the leader tells them apart (sim/duel_test.js)
  duel(){const h=r=>this.p.filter(x=>x.alive&&x.role==r).length;return !h('spy')&&h('rebel')==1&&h('loyal')==1}
- seen(a,t,w=1){if(!this.roles||a===t||a.role=='lord')return;if(this.late()){if(t.role!='lord')return;const o=this.others(a).find(x=>x!==t);if(w>=1||w>=.7&&(this.o.loose||this.ev[a.i]+w-this.ev[o.i]>=-1))(this.turned??=new Set()).add(a.i)}else if(!this.o.noDuel&&this.duel()&&t.role!='lord')return;const e=this.ev[t.i],b=this.ev[a.i];this.suspect(a.i,t.role=='lord'?w:-(w>0&&e<-.3?1:.7)*w*Math.tanh((e-.5)/1.5));if(w>0)(this.hitBy??=[]).push([a.i,t.i,w,this.ev[a.i]-b])
+ seen(a,t,w=1){if(!this.roles||a===t||a.role=='lord')return;{const m=(this.felt??=this.p.map(()=>this.p.map(()=>0)))[t.i];m[a.i]=Math.max(-1.5,Math.min(1.5,m[a.i]-(w>0?.45:.8)*w))}if(this.late()){if(t.role!='lord')return;const o=this.others(a).find(x=>x!==t);if(w>=1||w>=.7&&(this.o.loose||this.ev[a.i]+w-this.ev[o.i]>=-1))(this.turned??=new Set()).add(a.i)}else if(!this.o.noDuel&&this.duel()&&t.role!='lord')return;const e=this.ev[t.i],b=this.ev[a.i];this.suspect(a.i,t.role=='lord'?w:-(w>0&&e<-.3?1:.7)*w*Math.tanh((e-.5)/1.5));if(w>0)(this.hitBy??=[]).push([a.i,t.i,w,this.ev[a.i]-b])
   // going after someone who went after the leader: extra trust (user rule)
   if(w>0){this.struck??=new Set();if(t.role=='lord')this.struck.add(a.i);else if(this.struck.has(t.i))this.suspect(a.i,-w)}}
  // a player tells everyone a side (true or not). Each bot weighs the word on its own: a small push, less for the doubtful, gone when the deeds say otherwise or the story changes (sim/claim_test.js)
@@ -63,10 +63,21 @@ class Game{
   if(s.r=='loyal'&&e>=.6)return .3*k;if(s.n>1)return 0;                                // said helper, then went for the leader
   const d=s.r=='loyal'?-.6:s.r=='rebel'?.6:pool.includes('rebel')?-.15:.5;return k*d*s.t[a.i]*(d*e<0?Math.max(0,1-Math.abs(e)/.6):1)}
  hidden(a){const l=[...this.roles];for(const x of this.p)if(x===a||!x.alive||x.role=='lord')l.splice(l.indexOf(x.role),1);return l}
+ // how sure the rebel a is that t is a rebel too, 0-1. Only what a can know: the public evidence, what people say, how many rebels are still hidden,
+ // and who hit or helped a (a knows its own side, the others do not) (sim/mate_test.js)
+ mate(a,t){const O=this.others(a).filter(x=>x.role!='lord'),pool=this.hidden(a),f=this.felt?.[a.i],n={rebel:0,loyal:0,spy:0};for(const r of pool)n[r]++;
+  const e=O.map(x=>this.ev[x.i]+this.word(a,x,pool)+(f?f[x.i]:0)),L={rebel:1.3,loyal:-1.3,spy:-.8};let all=0,hit=0;const k=O.indexOf(t);
+  const go=(i,w,m)=>{if(i==O.length){all+=w;if(m)hit+=w;return}for(const r in n)if(n[r]){n[r]--;go(i+1,w*Math.exp(L[r]*e[i]),m||i==k&&r=='rebel');n[r]++}};go(0,1,false);return all?hit/all:0}
+ // a rebel nobody suspects yet: helps where it does not show (extra cards, hitting whoever hurts the friend) and openly only when the friend is about to die
+ sly(a){return a.role=='rebel'&&!this.o.noMate&&!this.o.noSly&&this.smart(a)&&this.ev[a.i]<.5}
+ // how much t has hurt people the rebel a takes for friends
+ hurtMate(a,t){if(a.role!='rebel'||this.o.noMate||this.o.noAvenge||t.role=='lord')return 0;let n=0;for(const[x,y,w]of this.hitBy||[])if(x==t.i&&y!=a.i&&this.p[y].alive&&this.p[y].role!='lord'&&this.hate(a,this.p[y])<-.4)n+=w;return Math.min(n,2)}
+ // a rebel's feeling about t from that: 0 = no idea, 1 = surely a friend, -1 = surely not
+ mated(a,t,pool){const p0=pool.filter(k=>k=='rebel').length/pool.length,p=this.mate(a,t);return p>p0?(p-p0)/(1-p0):(p-p0)/p0}
  hate(a,t){if(!this.roles)return 1;const pool=this.hidden(a);   // roles still hidden from a
   const x=Math.tanh((this.ev[t.i]+this.word(a,t,pool))/1.5),has=k=>pool.includes(k),n=this.alive().length;
   if(a.role=='spy'){if(t.role=='lord')return n==2?1:-1;return has('rebel')?x+.05:.6}
-  if(a.role=='rebel'){if(t.role=='lord')return 1;return pool.every(k=>k=='rebel')?-1:!has('rebel')?.7:.15-x}
+  if(a.role=='rebel'){if(t.role=='lord')return 1;return pool.every(k=>k=='rebel')?-1:!has('rebel')?.7:(this.o.noMate||!this.smart(a)?.15:this.o.care??0)-(this.o.noMate||!this.smart(a)?x:this.mated(a,t,pool))}
   if(t.role=='lord')return -1;
   // the leader waits instead of killing the helper, and only hits back at whoever hits the leader. A blow always counts; a stolen card or a trick does not undo a helper who clearly earned trust (sim/replay18.js). If their fight drags on, the leader takes the more suspicious one
   if(a.role=='lord'&&this.late()){const o=this.others(a).find(x=>x!==t);if(this.turned?.size==1)return this.turned.has(t.i)?1:-.3;return this.turns-(this.since??=this.turns)<(this.o.patience??36)||this.ev[t.i]<this.ev[o.i]||this.ev[t.i]==this.ev[o.i]&&t.i<o.i?-.3:1}   // equally trusted: still pick one, or a leader with Cantor hoards every card and the game never ends
@@ -164,7 +175,7 @@ class Game{
    if(a.has('kepler')&&a.alive&&!a.once.has('kepler')){a.once.add('kepler');await this.gain(a,3,'กฎข้อที่ 3')}}}
  async negated(src,t,kind,bad){for(const q of this.alive(src.i+1)){const h=q.hand.find(c=>c.k=='negate');if(!h||q===src)continue;let go;
    if(this.me(q))go=(q===t||!['revolt','oral'].includes(kind))&&await this.ask(q,{t:'opts',title:`${this.nm(src)} ใช้${CN[kind]}${t===src?'':'กับ'+this.nm(t)} จะคัดค้านไหม`,opts:[['คัดค้าน',true],['ปล่อยไป',false]]});
-   else if(this.roles&&q!==t)go=bad&&this.hate(q,t)<-.5&&this.rnd()<.35;else go=this.smart(q)?bad&&q===t:bad&&q===t?this.rnd()<.7:q!==t&&this.rnd()<.15;
+   else if(this.roles&&q!==t)go=bad&&this.hate(q,t)<-.5&&this.rnd()<(this.sly(q)?t.life<2?.8:t.life<3?.5:.1:q.role=='rebel'&&!this.o.noMate&&t.life<3?.8:.35);else go=this.smart(q)?bad&&q===t:bad&&q===t?this.rnd()<.7:q!==t&&this.rnd()<.15;
    if(!go)continue;this.drop(q,h);if(bad&&t!==q){this.seen(q,src,.5);if(t!==src)this.helped(q,t)}await this.say(`${this.nm(q)} คัดค้าน${CN[kind]}`,{a:q.i,card:h,fx:FX.negate});
    const k=src.hand.find(c=>c.k=='negate');if(k&&(this.me(src)?await this.ask(src,{t:'opts',title:`${this.nm(q)} คัดค้าน${CN[kind]}ของคุณ จะคัดค้านกลับไหม`,opts:[['คัดค้านกลับ',true],['ยอม',false]]}):this.yes(src,.5))){this.drop(src,k);await this.say(`${this.nm(src)} คัดค้านกลับ`,{a:src.i,card:k,fx:'กลยุทธ์เดิมมีผลต่อ'});continue}
    return true}return false}
@@ -197,7 +208,7 @@ class Game{
  targets(a,k,every){const O=this.others(a).filter(x=>every||this.me(a)||!(x.has('pasteur')&&x.imm.has(k))),any=x=>x.hand.length||Object.keys(x.eq).length;
   if(k=='steal')return O.filter(x=>any(x)&&(a.has('leavitt')||this.dist(a,x)<=1));if(k=='dismantle')return O.filter(any);if(k=='suspend')return O.filter(x=>!x.judge.some(c=>c.k=='suspend'));return O}
  async pick(a,ts,k='A',title='เลือกเป้าหมาย',cancel=true){if(this.me(a))return this.ask(a,{t:'player',title,list:ts,cancel});ts=this.foes(a,ts);if(!ts.length)return null;if(!this.smart(a))return this.one(ts);if(k=='suspend')return best(ts,t=>t.hand.length+this.rnd());
-  const w=new Map(ts.map(t=>[t,(this.roles?this.hate(a,t)*8:0)-(t.life*2+t.hand.length*.6+this.rnd()+(a.has('galileo')&&t.i==a.seen&&k=='A'?t.hand.some(c=>this.isP(t,c))?3:-3:0))]));return best(ts,t=>w.get(t))}
+  const w=new Map(ts.map(t=>[t,(this.roles?this.hate(a,t)*8+this.hurtMate(a,t)*1.5:0)-(t.life*2+t.hand.length*.6+this.rnd()+(a.has('galileo')&&t.i==a.seen&&k=='A'?t.hand.some(c=>this.isP(t,c))?3:-3:0))]));return best(ts,t=>w.get(t))}
  acts(a){const o=[],w=a.weapon,O=this.others(a),near=this.near(a),can=a.shots<1||w=='press',ts=a.has('copernicus')&&!a.cop?O:near;
   for(const c of a.hand){const k=c.k;if(this.isA(a,c)&&can&&ts.length)o.push(['A',c]);if(k=='H'&&(this.me(a)?this.alive().some(x=>x.life<x.max):this.healT(a)))o.push(['H',c]);if(SLOT[k])o.push(['T',c]);if(TRICKS[k]&&k!='negate'&&!(AIM.includes(k)&&!this.targets(a,k).length))o.push(['K',c])}
   if(w=='compass'&&can&&near.length&&a.hand.length)o.push(['two']);

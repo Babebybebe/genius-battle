@@ -69,6 +69,8 @@
 !/sim/duel_test.js
 !/sim/solo_test.js
 !/sim/oddities.js
+!/sim/mate_test.js
+!/sim/mate_case.js
 !/sim/helper_test.js
 !/sim/helper_sum.py
 !/sim/flask_test.js
