@@ -36,7 +36,7 @@ select{min-height:44px;border:1px solid var(--line);border-radius:22px;backgroun
 .hd small span{display:inline-block}.top>*{flex:none}.top span{flex:0 1 auto}.tag{font:600 13px/1.35 K;border:1px solid var(--line);border-radius:5px;padding:2px 8px;min-height:28px;background:var(--board)}button.tag{border-style:dashed;border-color:var(--dim)}.tag.lord{background:var(--yel);color:#1d1a08;border-color:var(--yel)}.tag.loyal{background:#bfe3c8;color:#12301b}.tag.rebel{background:#ffb3a3;color:#4a1208}.tag.spy{background:#d9c8f5;color:#2b1650}
 .st{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px;margin-top:6px}.pip{display:inline-flex;gap:3px;vertical-align:middle}.pip i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--red)}.pip .f{background:var(--red)}
 .eq{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.eq button{font-size:13px;line-height:1.35;min-height:30px;padding:2px 8px;border:1px solid var(--line);border-radius:5px;background:var(--board);text-align:left}.eq .bad{border-color:var(--red)}.near{color:var(--yel)}
-#mid{position:absolute;left:50%;transform:translateX(-50%);display:flex}
+#mid{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center}.pile{flex:none;width:58px;white-space:nowrap;text-align:center;font-size:13px;line-height:1.25;color:var(--dim)}.pile b{display:block;color:var(--chalk);font-size:16px;font-weight:600}.pile .pf_{display:block;width:100%;height:76px;padding:0;border:2px solid var(--line);border-radius:7px;margin-bottom:5px;overflow:hidden;box-shadow:2px 2px 0 #14201c,4px 4px 0 #3b5049}.pile .no{border-style:dashed;box-shadow:none}#pd .pf_:not(.no){border-color:#c9a13a;background:repeating-linear-gradient(45deg,#2a3d38 0 6px,#36504a 6px 12px)}#px button{background:var(--paper);color:var(--ink);cursor:pointer;border-color:var(--k)}#px img{display:block;width:100%;height:42px;object-fit:cover}#px u{display:block;white-space:normal;text-decoration:none;font:600 11px/1.15 K;padding:3px 1px 0}@media(prefers-reduced-motion:no-preference){.pile .mv{animation:mv_ .35s}@keyframes mv_{40%{transform:translateY(-7px)}}}@media(max-width:640px){#mid{gap:6px}.pile{width:52px;font-size:11.5px}.pile .pf_{height:58px;margin-bottom:4px}#px img{height:30px}#px u{font-size:10px;padding-top:1px}.pile b{font-size:14px;display:inline}}
 #log{flex:1;display:flex;flex-direction:column;min-width:0;overflow:auto;scrollbar-width:none;font-size:15px;color:var(--dim)}#log p{flex:none}#log p:first-child{margin-top:auto}#log p:nth-last-child(-n+3){color:var(--chalk)}#log p:last-child{color:var(--chalk);font-size:18px}
 /* names */
 .names input{width:132px;height:44px;border:1px solid var(--line);border-radius:22px;background:var(--board2);color:inherit;font:inherit;padding:0 14px}.names{gap:10px 20px}
@@ -74,8 +74,8 @@ dialog{border:0;padding:0;margin:auto;width:min(720px,calc(100vw - 24px));max-he
 <label>ฝีมือ <select id="lv"><option value="rand">ง่าย</option><option value="smart" selected>เล่นเป็น</option></select></label>
 <label><input type="checkbox" id="tut" checked>สอนเล่นตาแรก</label><button class="b" id="tohome">กลับหน้ากติกา</button></div>
 <div class="set names" id="names"></div><div id="role"></div><div id="lead"></div><h2 id="dh">ได้ 4 ใบนี้ เลือก 2</h2><div class="deal" id="deal"></div><button class="b go" id="play" disabled>เลือกอีก 2 ตัว</button> <button class="b" id="again">แจกใหม่</button> <button class="b" id="logb" data-log hidden>บันทึก log</button></main>
-<main id="game" hidden><div id="pops" aria-hidden="true"></div><div class="w top"><span id="info"></span><select id="sp" aria-label="ความเร็วบอท"><option value="2800">ช้า</option><option value="1800" selected>ปกติ</option><option value="700">เร็ว</option></select><button class="b" id="snd" aria-pressed="true">เสียง: เปิด</button><span class="lgs"></span><button class="b rules">กติกา</button><button class="b" id="quit">เริ่มใหม่</button></div>
-<div class="w" id="ringw"><div id="ring"><div id="foes"></div><svg id="arrow" aria-hidden="true"></svg><div id="mid"><div id="log" role="log" aria-live="polite"></div></div></div></div>
+<main id="game" hidden><div id="pops" aria-hidden="true"></div><div class="w top"><span id="info"></span><span id="pi" hidden></span><select id="sp" aria-label="ความเร็วบอท"><option value="2800">ช้า</option><option value="1800" selected>ปกติ</option><option value="700">เร็ว</option></select><button class="b" id="snd" aria-pressed="true">เสียง: เปิด</button><span class="lgs"></span><button class="b rules">กติกา</button><button class="b" id="quit">เริ่มใหม่</button></div>
+<div class="w" id="ringw"><div id="ring"><div id="foes"></div><svg id="arrow" aria-hidden="true"></svg><div id="mid"><div class="pile" id="pd"></div><div id="log" role="log" aria-live="polite"></div><div class="pile" id="px"></div></div></div></div>
 <section id="sheet" aria-label="เลือกไพ่" hidden></section>
 <div id="dock"><div class="w"><div id="tip" hidden></div><div id="bar2"><div id="me"></div><div id="ask"></div></div><div class="row" id="hand"></div></div></div></main>
 <dialog id="dlg" aria-label="รายละเอียด"></dialog>
@@ -108,7 +108,7 @@ const leadBox=(ch,who)=>`<div class="lead"><h2>${rc('lord')}<b class="nm">${who}
 let botCh=[];
 function botPicks(){const n=+$('#n').value,lv=$('#lv').value;botCh=[null];for(let i=1;i<=n;i++){const h=dealt.slice(4*i,4*i+4);botCh.push(pickPair(h,lv=='smart'?roles?.[i]:null,(x,y)=>{const r=R[x+'+'+y];return lv=='smart'?r[1]+r[3]:Math.random()}))}
  const l=roles?roles.indexOf('lord'):0;$('#lead').innerHTML=l>0?leadBox(botCh[l],'บอท '+l):''}
-function dealRoles(){nameRow();const n=+$('#n').value+1,m=$('#md');m.disabled=n<4;roles=n>=4&&m.value=='r'?shuffle([...ROLES[n]]):null;$('#role').innerHTML=roles?roleBox(roles[0],count(roles)):`<b>ต่างคนต่างสู้</b><p>เหลือรอดคนสุดท้ายชนะ${n<4?' (โหมดทายฝั่งต้องมีบอท 3 ตัวขึ้นไป)':''}</p>`;botPicks();pickState();fitMarks(roles?.[0])}
+function dealRoles(){nameRow();const n=+$('#n').value+1,m=$('#md');m.disabled=n<4;roles=n>=4&&m.value=='r'?shuffle([...ROLES[n]]):null;$('#role').innerHTML=roles?roleBox(roles[0],count(roles)):`<b>ต่างคนต่างสู้</b><p>เหลือรอดคนสุดท้ายชนะ ใครกำจัดคนอื่นได้ จั่ว 3${n<4?' (โหมดทายฝั่งต้องมีบอท 3 ตัวขึ้นไป)':''}</p>`;botPicks();pickState();fitMarks(roles?.[0])}
 // every card you can choose says its style, bright when it fits your role
 function fitMarks(r){document.querySelectorAll('.ch').forEach(b=>{b.querySelector('.fit')?.remove();if(!r)return;const s=styleOf(b.dataset.k||b.dataset.rk),y=s==LIKE[r];b.querySelector('.sks').insertAdjacentHTML('afterbegin',`<span class="fit ${y?'y':''}">${SN[s]}${y?' · เข้ากับบทคุณ':''}</span>`)})}
 // ---- names: kept on this computer only
@@ -214,7 +214,7 @@ function pop(t,m){shout(t,m);const A=g.p[m.a],B=m.b!=null&&m.b!=m.a?g.p[m.b]:nul
 addEventListener('resize',()=>requestAnimationFrame(place_));
 // a card lands beside whoever used it: the free spot nearest to the seat that hides no face, name, button or fresh log line
 function place_(){flush();const rc_=e=>e.getBoundingClientRect(),all=q=>[...document.querySelectorAll(q)],W=innerWidth,V=innerHeight,ob=[];
- const add=(q,k)=>all(q).forEach(e=>{const b=rc_(e);if(b.width)ob.push([b.left,b.top,b.right,b.bottom,k])});add('.pl .fc',12);add('.pl .st',9);add('.pl .eq>*',3);add('#ask>*',14);add('#tip:not([hidden])',8);add('#hand .cd',want?9:3);add('.top>*',5);
+ const add=(q,k)=>all(q).forEach(e=>{const b=rc_(e);if(b.width)ob.push([b.left,b.top,b.right,b.bottom,k])});add('.pl .fc',12);add('.pl .st',9);add('.pl .eq>*',3);add('#ask>*',14);add('#tip:not([hidden])',8);add('#hand .cd',want?9:3);add('.top>*',5);add('.pile',7);
  const l=rc_($('#log'));if(l.width){ob.push([l.left,l.top,l.right,l.bottom,1.5]);ob.push([l.left,l.bottom-84,l.right,l.bottom,9])}
  const Ps=[...$('#pops').children].reverse(),key=P=>{const b=rc_(P.E);return[b.left|0,b.top|0,b.height|0,W,V].join()};
  for(const P of Ps)P.E=document.querySelector(`.pl[data-p="${P.dataset.s}"]`);
@@ -234,12 +234,16 @@ const VERB={A:'โจมตี',H:'ฟื้น 1 ชีวิต',T:'ติด�
 // the corner button opens the card large; it works on cards that cannot be played too
 const zoom=(c,h)=>`<span class="cw">${h}<button class="zm" data-c="${c.k}" data-s="${c.s}" aria-label="ดูรายละเอียด ${CN[c.k]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg></button></span>`;
 function card(c,ok,cls=''){return zoom(c,`<button class="cd ${cls}" style="--k:${F[c.s].c}" data-i="${c.i}" ${ok?'':'disabled'} aria-pressed="${sel.includes(c.i)}">${face(c)}</button>`)}
-function why(c,a){if(c.k=='P'||c.k=='negate')return c.k=='P'?'เก็บไว้ใช้ตอนโดนโจมตี':'เก็บไว้ใช้ตอนมีคนลงกลยุทธ์';if(c.k=='A')return a.shots?'หักล้างครบแล้วในตานี้':'ไม่มีใครอยู่ในระยะ';if(c.k=='H')return 'ทุกคนชีวิตเต็มอยู่';return 'ไม่มีเป้าหมายให้ใช้'}
+function why(c,a){if(c.k=='P'||c.k=='negate')return c.k=='P'?'เก็บไว้ใช้ตอนโดนโจมตี':'เก็บไว้ใช้ตอนมีคนลงกลยุทธ์';if(c.k=='A')return a.shots&&a.eq.weapon?.k!='press'?'หักล้างครบแล้วในตานี้':'ไม่มีใครอยู่ในระยะ';if(c.k=='H')return 'ทุกคนชีวิตเต็มอยู่';return 'ไม่มีเป้าหมายให้ใช้'}
 // who the chosen card can be used on, before anything is pressed
 function reach(c,a){const l=c.k=='A'||g.isA(a,c)&&!['steal','dismantle','suspend','debate'].includes(c.k)?a.has('copernicus')&&!a.cop?g.others(a):g.near(a):['steal','dismantle','suspend','debate'].includes(c.k)?g.targets(a,c.k):[];return l.length?`<span class="to_">ใช้กับ ${l.map(p=>g.nm(p).trim()).join(', ')}</span>`:''}
+// the two piles in the middle of the table. The last discarded card lies face up and can be read
+let pn=[0,0];function piles(){const n=[g.d.length,g.dis.length],c=g.dis.at(-1),mv=i=>n[i]!=pn[i]?'mv':'';
+ $('#pd').innerHTML=`<span class="pf_ ${n[0]?mv(0):'no'}"></span>กองจั่ว <b>${n[0]}</b>`;
+ $('#px').innerHTML=(c?`<button class="pf_ ${mv(1)}" style="--k:${F[c.s].c}" data-c="${c.k}" data-s="${c.s}" aria-label="ดูรายละเอียด ${CN[c.k]}"><img src="${ART[c.k]}" alt=""><u>${SHORT[c.k]||CN[c.k]}</u></button>`:'<span class="pf_ no"></span>')+`กองทิ้ง <b>${n[1]}</b>`;pn=n}
 function draw(){const a=g.p[0],w=want;$('#info').textContent=(g.roles?'เหลือ '+count(g.p.filter(p=>p.alive).map(p=>p.role)):`กองจั่ว ${g.d.length} · กองทิ้ง ${g.dis.length}`);
  $('#foes').innerHTML=g.p.slice(1).map(seat).join('');$('#me').innerHTML=seat(a);{const n=g.p.length-1,k=(n>>1)+n%2;$('#ring').classList.toggle('big',n>4);$('#mid').style.setProperty('--g',(k==1?2:k)+'/1/auto/3')}
- lines=lines.slice(-60);const L=$('#log');L.innerHTML=lines.slice(-40).map(row_).join('');L.scrollTop=1e6;$('#dock').classList.toggle('my',!!w);
+ piles();lines=lines.slice(-60);const L=$('#log');L.innerHTML=lines.slice(-40).map(row_).join('');L.scrollTop=1e6;$('#dock').classList.toggle('my',!!w);
  const all=w?.t=='act'?a.hand:w?.t=='cards'&&!w.pool?w.cards:[],hl=$('#hand').scrollLeft;$('#hand').innerHTML=a.hand.map(c=>card(c,all.includes(c),(fresh.has(c.i)?'new':'')+(w?.t=='act'&&!w.acts.some(x=>x[1]===c)?' no':''))).join('');$('#hand').scrollLeft=hl;
  const pool=w?.pool||w?.take;requestAnimationFrame(place_);sheet(w);
  let h='';if(!w)h=`<p>${a.alive?(g.now==0?'ตาคุณ':'รอบอทเล่น'):`คุณออกแล้ว ${g.roles&&g.p[0].role!='spy'?'แต่ฝั่งคุณยังชนะได้ ':''}ดูต่อจนจบ หรือกดเริ่มใหม่`}</p>`;
@@ -254,7 +258,9 @@ function draw(){const a=g.p[0],w=want;$('#info').textContent=(g.roles?'เหล
  if(w?.title&&!pool){const k=w.title.includes('โจมตีคุณ')?'A':Object.keys(CN).find(k=>w.title.includes(CN[k]));if(k)h=`<img class="am" src="${ART[k]}" alt="">`+h}
  $('#ask').innerHTML=h;teach();settle();arrow()}
 // panels grow with the cards laid in front of them: push lower ones, then the centre log, down until nothing overlaps
-function settle(){flush();const R=$('#ring'),M=$('#mid'),L=$('#log'),foes=[...document.querySelectorAll('#foes .pl')],dock=$('#dock');R.style.minHeight=M.style.top=M.style.width=L.style.height=L.style.maxHeight='';foes.forEach(e=>e.style.marginTop='');
+// a crowded table on a low screen hides the middle: the two counts then go to the top bar
+function settle(){settle_();const i=$('#pi');i.hidden=!g?.roles||$('#px').getBoundingClientRect().bottom+scrollY<$('#dock').getBoundingClientRect().top+4;i.textContent=`กองจั่ว ${g.d.length} · กองทิ้ง ${g.dis.length}`}
+function settle_(){flush();const R=$('#ring'),M=$('#mid'),L=$('#log'),foes=[...document.querySelectorAll('#foes .pl')],dock=$('#dock');R.style.minHeight=M.style.top=M.style.width=L.style.height=L.style.maxHeight='';foes.forEach(e=>e.style.marginTop='');
  if(innerWidth<=640){const im=[...document.querySelectorAll('#foes .fg img')],lim=()=>dock.getBoundingClientRect().top-10,low=()=>Math.max(L.getBoundingClientRect().bottom,...foes.map(e=>e.getBoundingClientRect().bottom));L.style.maxHeight='104px';R.style.alignContent='start';
   let over=low()-lim();if(over>0&&im.length){const rows=new Set(foes.map(e=>e.offsetTop)).size,h=Math.max(40,im[0].offsetHeight-over/rows);im.forEach(e=>e.style.height=h+'px');over=low()-lim()}   // smaller portraits before a hidden log
   L.style.maxHeight=Math.max(72,Math.min(320,104-over))+'px';R.style.alignContent='';L.scrollTop=1e6;return}
@@ -276,7 +282,7 @@ function teach(){const T=$('#tip'),w=want,a=g.p[0];let t='',n='';if(tip&&w){
  T.hidden=!t;if(t)T.innerHTML=`<p>${n}${t}</p>${n&&step<3?'<button class="b" data-next>ต่อไป</button>':''}<button class="b" data-skip>ข้ามบทสอน</button>`}
 const RULES=`<h2>กติกาฉบับสั้น</h2><h3>แบบทายฝั่ง</h3><p>ทุกคนได้บทลับ เห็นแค่ว่าใครเป็นผู้นำ ที่เหลือต้องเดาจากว่าเขาตีใคร ช่วยใคร</p><table><tr><td>ผู้นำ</td><td>กำจัดกบฏกับไส้ศึกให้หมด เล่นก่อนคนอื่น</td></tr><tr><td>ผู้ช่วย</td><td>ชนะพร้อมผู้นำ ถึงตัวเองจะออกไปแล้ว</td></tr><tr><td>กบฏ</td><td>ชนะเมื่อผู้นำออก</td></tr><tr><td>ไส้ศึก</td><td>ต้องเหลือคนเดียวเป็นคนสุดท้าย</td></tr></table>
 <ul><li>วง 5 คน: ผู้นำ 1 ผู้ช่วย 1 กบฏ 2 ไส้ศึก 1</li><li>ผู้นำได้ชีวิตเพิ่ม 1 ทุกวง</li><li>ใครออกจากเกม ต้องเปิดบท</li><li>ใครกำจัดกบฏได้ จั่ว 3</li><li>ผู้นำกำจัดผู้ช่วยตัวเอง ต้องทิ้งไพ่ในมือและเครื่องมือทั้งหมด</li><li>แตะดาวที่ป้ายของคนอื่น เพื่อจดว่าคุณคิดว่าเขาเป็นใคร</li><li>แตะดาวที่ป้ายของคุณ เพื่อบอกทุกคนว่าคุณเป็นใคร จะจริงหรือหลอกก็ได้ บอทแต่ละตัวคิดเองว่าจะเชื่อไหม และเลิกเชื่อเมื่อคุณทำตรงข้าม</li></ul>
-<h3>แบบต่างคนต่างสู้</h3><p>เหลือรอดคนสุดท้ายชนะ</p>
+<h3>แบบต่างคนต่างสู้</h3><p>เหลือรอดคนสุดท้ายชนะ ใครกำจัดคนอื่นได้ จั่ว 3</p>
 <h3>เริ่มเกม</h3><ul><li>แจกตัวละครคนละ 4 ใบ เลือกเก็บ 2 ใช้สกิลได้ทั้งคู่</li><li>ชีวิต = ใช้ของตัวที่มากกว่าใน 2 ตัว เช่น เลือกตัว 4 กับตัว 3 ได้ 4 ชีวิต</li><li>แบบทายฝั่ง ผู้นำเลือกก่อน ทุกคนเห็นแล้วค่อยเลือกของตัวเอง</li><li>จั่วไพ่ในมือคนละ 4 ใบ</li></ul>
 <h3>ในตาของคุณ</h3><ol><li>ถ้ามีสั่งพักงานหรือแล็บระเบิดวางอยู่ เปิดไพ่ตัดสินก่อน</li><li>จั่ว 2 ใบ</li><li>ลงไพ่กี่ใบก็ได้ แต่หักล้างได้ตาละ 1 ครั้ง</li><li>จบตา ทิ้งไพ่จนเหลือไม่เกินชีวิตตอนนั้น</li></ol>
 <h3>โจมตีกับกัน</h3><ul><li>ใช้หักล้าง 1 ใบ ใส่คนที่ระยะไม่เกินระยะโจมตีของคุณ ไม่มีอาวุธคือ 1</li><li>เป้าหมายลงพิสูจน์ 1 ใบเพื่อกัน ไม่กันเสีย 1 ชีวิต</li><li>ถูกกันแล้วดันต่อได้ โดยลงไพ่สัญลักษณ์เดียวกับใบที่กัน เขาต้องกันอีกใบ ดันได้สูงสุด 2 ครั้ง</li></ul>

@@ -21,3 +21,6 @@ const {Game}=require('../play_engine.js'),A=require('assert');const card=(k,s,i)
  g.ev[1]=1;const lie=g.hate(g.p[0],g.p[1]);A(lie>Math.tanh(1/1.5),'caught lying');
  g=N();g.claim(1,'rebel');A(g.hate(g.p[2],g.p[1])<.15,'a rebel holds back');g.claim(1,'loyal');A.equal(g.word(g.p[0],g.p[1]),0,'changed the story');g.claim(1,'spy');A.equal(g.claim(1,'loyal'),null,'three times at most');
  g=N();g.claim(2,'loyal');A(g.word(g.p[1],g.p[2])>0,'the only helper knows it is a lie');console.log('claim tests passed')})();
+// the helper beat both rebels, then took one card from the leader: the leader keeps the peace, but not after a real blow
+(()=>{const {Game}=require('../play_engine.js'),A=require('assert'),g=new Game([['curie','archimedes'],['halley','tesla'],['euclid','mendel'],['kepler','wright'],['alhazen','dalton']],{bot:'smart',roles:['loyal','rebel','rebel','lord','spy']}),p=g.p;for(const i of[1,2]){g.seen(p[0],p[i]);g.seen(p[0],p[i]);p[i].alive=false;g.thank(p[i],p[0])}
+ g.seen(p[0],p[3],.7);A(g.hate(p[3],p[0])<0);g.seen(p[0],p[3]);A(g.hate(p[3],p[0])>0);console.log('trusted helper test passed')})();

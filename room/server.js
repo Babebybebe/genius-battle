@@ -25,7 +25,7 @@ function answer(v){const q=pend,r=value(q.s,v);if(r===undefined&&!(q.s.t=='opts'
 const spec=q=>{const s=q.s,o={id:q.id,left:q.end-Date.now(),t:s.t,title:s.title,help:s.help,ok:s.ok,skip:s.skip,no:s.no,min:s.min,max:s.max,pool:s.pool,cancel:s.cancel,multi:s.multi};
  if(s.cards)o.cards=s.cards;if(s.show)o.show=s.show;if(s.who)o.who=s.who.i;if(s.take)o.take=s.take.i;if(s.list)o.list=s.list.map(p=>p.i);if(s.acts)o.acts=s.acts.map(([k,c])=>[k,c?.i]);if(s.opts)o.opts=s.opts.map(x=>[x[0],s.take?x[1]:null]);return o};
 function view(me){const v=me.seat;if(!g||v==null)return null;const end=ph=='end';
- return{me:v,said:g.p.map(p=>g.said?.[p.i]?.r||null),now:g.now,roles:!!g.roles,left:g.roles?count(g.p.filter(p=>p.alive).map(p=>p.role)):null,dn:g.d.length,xn:g.dis.length,names:g.o.names,shown,log:me.log.slice(-40),
+ return{me:v,said:g.p.map(p=>g.said?.[p.i]?.r||null),now:g.now,roles:!!g.roles,left:g.roles?count(g.p.filter(p=>p.alive).map(p=>p.role)):null,dn:g.d.length,xn:g.dis.length,xt:g.dis.at(-1)||null,names:g.o.names,shown,log:me.log.slice(-40),
   p:g.p.map(p=>({ch:p.ch,life:p.life,max:p.max,alive:p.alive,eq:p.eq,judge:p.judge,shots:p.shots,tn:p.tn,hand:p.i==v?p.hand:p.hand.length,down:p.i==v?p.down:p.down.length,role:g.roles&&(p.i==v||p.role=='lord'||!p.alive||end)?p.role:null,bot:!g.human.has(p.i)}))}}
 function snap(me,say){const h=host(),o={ph,v:VER,you:me.id,host:h?.id,people:people.map(p=>({id:p.id,n:p.n,on:p.on,ok:!!p.pick,seat:p.seat})),set,size:size(),urls:urls()};
  if(ph=='deal'&&me.deal)Object.assign(o,{deal:me.deal,pick:me.pick,role:roles?.[me.seat]||null,roles:roles&&count(roles),first:picker?.id,lead:lead<0?null:{n:at(lead)?.n||seats[lead]?.n,me:me.seat===lead,ch:at(lead)?at(lead).pick:seats[lead]?.ch},left:pickEnd-Date.now()});

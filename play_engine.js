@@ -45,7 +45,9 @@ class Game{
  suspect(i,d){this.ev[i]=Math.max(-4,Math.min(4,this.ev[i]+d))}
  // rebels gone, helper and spy still hidden: those two must fight each other, so their blows say nothing (from a real game log; sim/endgame_test.js)
  late(){const h=r=>this.p.filter(x=>x.alive&&x.role==r).length;return !!this.roles&&!h('rebel')&&h('spy')==1&&h('loyal')==1}
- seen(a,t,w=1){if(!this.roles||a===t||a.role=='lord')return;if(this.late()){if(t.role!='lord')return;if(w>=.7)(this.turned??=new Set()).add(a.i)}const e=this.ev[t.i];if(w>0)(this.hitBy??=[]).push([a.i,t.i,w]);this.suspect(a.i,t.role=='lord'?w:-(w>0&&e<-.3?1:.7)*w*Math.tanh((e-.5)/1.5))
+ // spy gone, one helper and one rebel still hidden: same thing, only what they do to the leader tells them apart (sim/duel_test.js)
+ duel(){const h=r=>this.p.filter(x=>x.alive&&x.role==r).length;return !h('spy')&&h('rebel')==1&&h('loyal')==1}
+ seen(a,t,w=1){if(!this.roles||a===t||a.role=='lord')return;if(this.late()){if(t.role!='lord')return;const o=this.others(a).find(x=>x!==t);if(w>=1||w>=.7&&(this.o.loose||this.ev[a.i]+w-this.ev[o.i]>=-1))(this.turned??=new Set()).add(a.i)}else if(!this.o.noDuel&&this.duel()&&t.role!='lord')return;const e=this.ev[t.i],b=this.ev[a.i];this.suspect(a.i,t.role=='lord'?w:-(w>0&&e<-.3?1:.7)*w*Math.tanh((e-.5)/1.5));if(w>0)(this.hitBy??=[]).push([a.i,t.i,w,this.ev[a.i]-b])
   // going after someone who went after the leader: extra trust (user rule)
   if(w>0){this.struck??=new Set();if(t.role=='lord')this.struck.add(a.i);else if(this.struck.has(t.i))this.suspect(a.i,-w)}}
  // a player tells everyone a side (true or not). Each bot weighs the word on its own: a small push, less for the doubtful, gone when the deeds say otherwise or the story changes (sim/claim_test.js)
@@ -62,7 +64,7 @@ class Game{
   if(a.role=='spy'){if(t.role=='lord')return n==2?1:-1;return has('rebel')?x+.05:.6}
   if(a.role=='rebel'){if(t.role=='lord')return 1;return pool.every(k=>k=='rebel')?-1:!has('rebel')?.7:.15-x}
   if(t.role=='lord')return -1;
-  // the leader waits instead of killing the helper, and only hits back at whoever hits the leader. If their fight drags on, the leader takes the more suspicious one
+  // the leader waits instead of killing the helper, and only hits back at whoever hits the leader. A blow always counts; a stolen card or a trick does not undo a helper who clearly earned trust (sim/replay18.js). If their fight drags on, the leader takes the more suspicious one
   if(a.role=='lord'&&this.late()){const o=this.others(a).find(x=>x!==t);if(this.turned?.size==1)return this.turned.has(t.i)?1:-.3;return this.turns-(this.since??=this.turns)<(this.o.patience??36)||this.ev[t.i]<=this.ev[o.i]?-.3:1}
   // the leader with no helper left: the one who clearly acts for the leader must be the spy. Leave them alone and beat the rebels together (sim/lord_test.js)
   if(a.role=='lord'&&!has('loyal')&&has('rebel')&&has('spy')){const l=this.others(a).sort((x,y)=>this.ev[x.i]-this.ev[y.i]);if(t===l[0]&&l.length>1&&this.ev[l[1].i]-this.ev[t.i]>=.3&&this.ev[t.i]<=.3)return -.3}
@@ -109,9 +111,12 @@ class Game{
  // a dead rebel's role is shown: everyone who had a part in it is trusted more, by how much they did; the last blow counts extra (user rule)
  thank(p,src){const k=.8,m=new Map();for(const[a,t,w]of this.hitBy||[])if(t==p.i)m.set(a,(m.get(a)||0)+k*w);if(src&&src!==p)m.set(src.i,(m.get(src.i)||0)+k);for(const[a,d]of m)if(this.p[a].alive&&this.p[a].role!='lord')this.suspect(a,-Math.min(d,3))}
  // a dead helper's role is shown: whoever hit them before looks more like an enemy
- async die(p,src){if(this.roles&&p.role=='loyal')for(const[a,t,w]of this.hitBy||[])if(t==p.i&&this.p[a].alive)this.suspect(a,.5*w);if(this.roles&&p.role=='rebel')this.thank(p,src);p.alive=false;this.dis.push(...p.hand,...Object.values(p.eq),...p.judge,...p.down);p.hand=[];p.eq={};p.judge=[];p.down=[];const L=this.alive(),R=this.roles;
+ async die(p,src){if(this.roles&&p.role=='loyal')for(const[a,t,w]of this.hitBy||[])if(t==p.i&&this.p[a].alive)this.suspect(a,.5*w);if(this.roles&&p.role=='rebel')this.thank(p,src);
+  // a dead spy was everybody's enemy: whoever got suspected for hitting them is cleared of that (sim/duel_test.js)
+  if(this.roles&&p.role=='spy'&&!this.o.noClear)for(const[a,t,,d]of this.hitBy||[])if(t==p.i&&d>0&&this.p[a].alive)this.suspect(a,-d);
+  p.alive=false;this.dis.push(...p.hand,...Object.values(p.eq),...p.judge,...p.down);p.hand=[];p.eq={};p.judge=[];p.down=[];const L=this.alive(),R=this.roles;
   await this.say(`${this.nm(p)} ออกจากเกม${R?' เปิดบท: '+RN[p.role]:''}`,{hit:p.i,dead:p.i});
-  if(!R){if(L.length==1)throw new Over;return}
+  if(!R){if(L.length==1)throw new Over;if(src?.alive&&src!==p&&!this.o.noPrize)await this.gain(src,3,'รางวัลกำจัดคู่แข่ง');return}   // free for all: same reward as for a rebel (user rule)
   const lord=this.p.find(x=>x.role=='lord');let w=null;if(!lord.alive)w=L.length==1&&L[0].role=='spy'?['spy']:['rebel'];else if(!L.some(x=>x.role=='rebel'||x.role=='spy'))w=['lord','loyal'];
   if(w){this.win={roles:w,seats:this.p.filter(x=>w.includes(x.role)).map(x=>x.i)};throw new Over}
   if(src?.alive&&src!==p&&p.role=='rebel')await this.gain(src,3,'รางวัลปราบกบฏ');
@@ -178,7 +183,7 @@ class Game{
    if(o.length){a.hand.push(...o);await this.say(`${this.nm(a)} ได้ใบที่เหลือ ${o.map(cn).join(', ')}`,{a:a.i,card:o[0],lbl:'ได้ใบที่เหลือ',got:this.me(a)?[...o]:null})}}
   else if(kind=='prize'){const l=this.p.find(x=>x.role=='lord');if(l&&l!==a&&l.life<l.max&&a.life==a.max)this.helped(a,l);for(const x of[a,...O])x.life=Math.min(x.max,x.life+1);await this.say('ทุกคนฟื้น 1 ชีวิต',{a:a.i})}}
  async usetrick(a,c,t){const k=c.k;if(a.hand.includes(c))rm(a.hand,c);
-  if(k=='bomb'){const t=this.alive(a.i+1)[0];t.judge.push(c);await this.say(`${this.nm(a)} วางแล็บระเบิดไว้หน้า${this.nm(t)}`,{a:a.i,b:t.i,card:c,fx:FX.bomb});return}
+  if(k=='bomb'){const t=this.alive(a.i+1)[0];t.judge.push(c);if(!this.o.noBomb)this.seen(a,t,.7);await this.say(`${this.nm(a)} วางแล็บระเบิดไว้หน้า${this.nm(t)}`,{a:a.i,b:t.i,card:c,fx:FX.bomb});return}
   if(k!='suspend')this.dis.push(c);
   if(t)this.seen(a,t,.7);await this.say(`${this.nm(a)} ใช้ ${cn(c)}${t?' กับ'+this.nm(t):''}`,{a:a.i,b:t?.i,card:c,fx:FX[k]});
   if(k=='suspend'){if(await this.immune(t,k)||await this.negated(a,t,k,true))this.dis.push(c);else t.judge.push(c)}else await this.trick(a,k,t);

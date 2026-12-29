@@ -56,6 +56,8 @@
 !/sim/chain_test.js
 !/sim/ask_test.js
 !/sim/save_test.js
+!/sim/replay18.js
+!/sim/blunders.js
 !/sim/claim_test.js
 !/sim/role_pick.js
 !/sim/role_pick.py
@@ -64,6 +66,7 @@
 !/sim/endgame_test.js
 !/sim/endgame_sum.py
 !/sim/suspect_test.js
+!/sim/duel_test.js
 !/sim/helper_test.js
 !/sim/helper_sum.py
 !/sim/flask_test.js
