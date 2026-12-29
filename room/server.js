@@ -1,7 +1,7 @@
 // อัจฉริยะเดือด, office room: one table on this computer, people join from a browser on the same network.
 // node room/server.js [port] [bind address]. No packages needed. The server runs the game and sends each person only what they may see.
 const http=require('http'),fs=require('fs'),os=require('os'),zlib=require('zlib'),crypto=require('crypto'),path=require('path');
-const {Game,CH,ROLES,RN,pickPair}=require('../play_engine.js'),{R,skills}=JSON.parse(fs.readFileSync(path.join(__dirname,'data.json'),'utf8'));
+const {Game,CH,ROLES,RN,pickPair,pickSolo}=require('../play_engine.js'),{R,skills}=JSON.parse(fs.readFileSync(path.join(__dirname,'data.json'),'utf8'));
 const PORT=+process.argv[2]||8080,BIND=process.argv[3]||'0.0.0.0',FAST=+process.env.ROOM_TICK||0,MAX=7,THINK=+process.env.ROOM_THINK||90e3,GONE=+process.env.ROOM_GONE||25e3,PICK=120e3;
 const raw=fs.readFileSync(path.join(__dirname,'page.html'),'utf8'),VER=crypto.createHash('sha1').update(raw).digest('hex').slice(0,12),page=zlib.gzipSync(raw.replace('</body>',()=>`<script>window.VER='${VER}'</script></body>`)),tag=`"${VER}"`;   // open pages compare VER and reload themselves after an update
 const clean=t=>String(t||'').replace(/[<>&"'`\p{C}]/gu,'').trim().slice(0,14),shuffle=l=>{for(let i=l.length;i>1;){const j=crypto.randomInt(i--);[l[i],l[j]]=[l[j],l[i]]}return l};
@@ -40,11 +40,12 @@ function ask(s,p){return new Promise(done_=>{const who=at(p.i),ms=who?.afk?20e3:
  if(!g.human.has(p.i)||g.stop)return answer(auto(s));pend.to=setTimeout(()=>{if(who)who.afk=1;answer(auto(s))},ms);all()})}
 function start(){const n=size();if(n<2)return 'ต้องมีอย่างน้อย 2 ที่นั่ง เพิ่มบอทหรือรอเพื่อน';const order=shuffle([...Array(n).keys()]),deck=shuffle(Object.keys(CH));roles=n>=4&&set.mode=='r'?shuffle([...ROLES[n]]):null;
  seats=Array(n).fill(null);people.forEach((p,i)=>{Object.assign(p,{seat:order[i],deal:deck.splice(0,4),pick:null,log:[],afk:0})});let b=0;
- for(let i=0;i<n;i++)if(!at(i)){const h=deck.splice(0,4);seats[i]={n:`บอท ${++b}`,ch:pickPair(h,set.lv=='smart'?roles?.[i]:null,(x,y)=>{const r=R[x+'+'+y];return set.lv=='smart'?r[1]+r[3]:Math.random()})}}
+ for(let i=0;i<n;i++)if(!at(i)){const h=deck.splice(0,4);seats[i]={n:`บอท ${++b}`,ch:!roles?pickSolo(h,set.lv=='smart'):pickPair(h,set.lv=='smart'?roles?.[i]:null,(x,y)=>{const r=R[x+'+'+y];return set.lv=='smart'?r[1]+r[3]:Math.random()})}}
  ph='deal';lead=roles?roles.indexOf('lord'):-1;if(lead>=0&&at(lead))stage(at(lead));else stage(null)}
 // the leader picks first; the others may pick only when that pair is on everyone's screen
-function stage(l){picker=l;pickEnd=Date.now()+PICK;clearTimeout(pickT);pickT=setTimeout(()=>{people.forEach(p=>{if(p.deal&&!p.pick&&(!l||p===l))p.pick=p.deal.slice(0,2)});ready()},PICK);ready()}
-function ready(){if(ph!='deal')return;for(const p of people)if(p.deal&&!p.pick&&!p.on&&Date.now()-p.off>GONE)p.pick=p.deal.slice(0,2);if(picker){if(people.includes(picker)&&!picker.pick)return all();return stage(null)}if(people.some(p=>p.deal&&!p.pick))return all();clearTimeout(pickT);
+const need=()=>roles?2:1;   // free for all: one character each
+function stage(l){picker=l;pickEnd=Date.now()+PICK;clearTimeout(pickT);pickT=setTimeout(()=>{people.forEach(p=>{if(p.deal&&!p.pick&&(!l||p===l))p.pick=p.deal.slice(0,need())});ready()},PICK);ready()}
+function ready(){if(ph!='deal')return;for(const p of people)if(p.deal&&!p.pick&&!p.on&&Date.now()-p.off>GONE)p.pick=p.deal.slice(0,need());if(picker){if(people.includes(picker)&&!picker.pick)return all();return stage(null)}if(people.some(p=>p.deal&&!p.pick))return all();clearTimeout(pickT);
  for(const p of people)if(p.deal)seats[p.seat]={n:p.n,ch:p.pick};ph='game';shown=null;result=null;try{fs.mkdirSync(LOGS,{recursive:true});const d=new Date(),z=x=>String(x).padStart(2,'0');logF=path.join(LOGS,`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jsonl`)}catch(x){logF=null;console.log('log: '+x.message)}rec('start',{day:new Date().toLocaleDateString('sv'),from:'room',ver:VER,set,seats:seats.map((s,i)=>({n:s.n,ch:s.ch,role:roles?.[i],bot:!at(i),deal:at(i)?.deal}))});
  const me=g=new Game(seats.map(s=>s.ch),{names:seats.map(s=>s.n),human:new Set(people.filter(p=>p.seat!=null&&(p.on||Date.now()-p.off<GONE)).map(p=>p.seat)),bot:set.lv,roles,ask:(s,p)=>me!==g?Promise.reject(Error('game closed')):ask(s,p),log:(e,o)=>me===g&&rec(e,o),tick,rnd:()=>crypto.randomInt(2**40)/2**40,check:!!FAST});all();
  me.play(1e9).then(w=>{if(me!==g||w==null)return;result=me.win||{seats:[w],roles:null};ph='end';const t=me.win?`ฝั่ง${me.win.roles.map(k=>RN[k]).join('กับ')}ชนะ`:`${seats[w].n} ชนะ`;people.forEach(p=>p.log?.push(t));rec('end',{t,win:me.win?me.win.seats:[w],turns:me.turns,table:table()});if(process.env.ROOM_LOG)console.log('END',t,me.turns);all()}).catch(e=>{if(me!==g)return;console.error(e);rec('error',{t:String(e.stack||e).slice(0,1500)});lobby()})}
@@ -53,7 +54,7 @@ function gone(p){if(p.on)return;if(g&&p.seat!=null&&ph=='game'){g.human.delete(p
 function leave(p){for(const r of p.sse)r.end();p.sse.clear();clearTimeout(p.t);p.on=false;p.off=0;gone(p);people=people.filter(x=>x!==p);if(!people.length&&ph!='lobby')lobby();else if(ph=='deal')ready();all()}
 const DO={
  ping(){},
- pick(p,b){if(picker&&picker!==p)return 'รอผู้นำเลือกก่อน';if(ph!='deal'||!p.deal||p.pick||!Array.isArray(b.v)||b.v.length!=2||b.v[0]===b.v[1]||!b.v.every(k=>p.deal.includes(k)))return 'เลือก 2 ตัว';p.pick=b.v;ready()},
+ pick(p,b){if(picker&&picker!==p)return 'รอผู้นำเลือกก่อน';if(ph!='deal'||!p.deal||p.pick||!Array.isArray(b.v)||b.v.length!=need()||b.v[0]===b.v[1]||!b.v.every(k=>p.deal.includes(k)))return need()==2?'เลือก 2 ตัว':'เลือก 1 ตัว';p.pick=b.v;ready()},
  answer(p,b){if(!pend||pend.i!==p.seat||pend.id!==b.id)return;p.afk=0;if(!answer(b.v)){send(p);return 'เลือกแบบนี้ไม่ได้'}},
  set(p,b){if(p!==host()||ph!='lobby')return;const v=b.v||{};if([0,1,2,3,4,5,6].includes(v.bots))set.bots=v.bots;if(['r','f'].includes(v.mode))set.mode=v.mode;if(['smart','rand'].includes(v.lv))set.lv=v.lv;if([2800,1800,700].includes(v.sp))set.sp=v.sp;all()},
  start(p){if(p!==host())return 'รอเจ้าของห้องกดเริ่ม';if(ph=='lobby')return start()},

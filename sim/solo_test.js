@@ -1,0 +1,4 @@
+// node sim/solo_test.js <players> [seconds] : free for all with one character each, how often each one wins (%)
+const {Game,CH}=require('../play_engine.js'),n=+process.argv[2]||5,S=+process.argv[3]||45,K=Object.keys(CH),sh=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+(async()=>{const end=Date.now()+S*1e3,C={};let G=0,U=0;while(Date.now()<end){const k=sh([...K]).slice(0,n),g=new Game(k.map(x=>[x]),{bot:'smart'});await g.play(600);G++;const a=g.alive();if(a.length>1)U++;k.forEach((x,i)=>{(C[x]??=[0,0])[1]++;if(a.length==1&&a[0].i==i)C[x][0]++})}
+console.log(n,'players, games',G,'unfinished',U,'fair',(100/n).toFixed(1),'|',Object.entries(C).map(([k,c])=>[k,100*c[0]/c[1]]).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${v.toFixed(0)}`).join(', '))})();

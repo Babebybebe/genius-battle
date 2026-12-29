@@ -67,6 +67,7 @@
 !/sim/endgame_sum.py
 !/sim/suspect_test.js
 !/sim/duel_test.js
+!/sim/solo_test.js
 !/sim/helper_test.js
 !/sim/helper_sum.py
 !/sim/flask_test.js
