@@ -185,7 +185,7 @@ function bigWord(t,m){const c=m.card,n=i=>i==null||!g.p[i]?'':g.nm(g.p[i]).trim(
  if(m.dead!=null)return['ออกจากเกม',who,R];if(m.hit!=null)return[`เสีย ${m.n||1} ชีวิต`,who,R];
  if(q=t.match(/จั่ว (\d+)(?: \((.+)\))?$/))return[`จั่ว ${q[1]} ใบ`,who+(q[2]?' · '+q[2]:''),B];
  if(m.lbl=='ขโมยไพ่')return[c?'ขโมย'+CN[c.k]:'ขโมยไพ่ 1 ใบ',who+to,Y];if(m.lbl=='ทำลายไพ่')return['ทำลาย'+(c?CN[c.k]:'ไพ่'),who+to,R];
- if(m.kit){const a=t.split(': ');return[`${CN[m.kit]}ทำงาน!`,a[1]||m.fx||who+to,Y]}
+ if(m.kit){const a=t.split(': ');return[m.miss==2?CN[m.kit]:m.miss?`${CN[m.kit]}ไม่ทำงาน`:`${CN[m.kit]}ทำงาน!`,a[1]||m.fx||who+to,Y]}
  if(S)return[S.t+'!',`${who}${to} · สกิลของ${by[S.k].n}`,V];
  if(t.includes('ดันต่อด้วย'))return['ดันต่อ!',who+to,R];if(m.atk)return['หักล้าง!',who+to,R];if(t.includes('คัดค้านกลับ'))return['คัดค้านกลับ!',who,Y];if(t.includes(' คัดค้าน'))return['คัดค้าน!',t,Y];
  if(t.endsWith(' กันได้'))return['กันได้!',who,G];if(t.includes('ไม่มีไพ่'))return[t.match(/ไม่มีไพ่(หักล้าง|พิสูจน์)/)?.[0]||'ไม่มีไพ่','ต้องรับผล',R];
@@ -209,7 +209,7 @@ function pop(t,m){shout(t,m);const A=g.p[m.a],B=m.b!=null&&m.b!=m.a?g.p[m.b]:nul
  let kind,h;if(H){kind=m.dead!=null?'ออกจากเกม':`เสีย ${m.n||1} ชีวิต`;h=`<span class="loss">${m.dead!=null?(g.roles?RN[H.role]:'ออก'):'−'+(m.n||1)}</span>`}
  else{const c=[];if(S)c.push(pc(by[S.k].face,'สกิลของ'+by[S.k].n,S.t,F[by[S.k].f[0]].c));if(m.kit)c.push(pc(ART[m.kit],TX[m.kit].kind,CN[m.kit],'#7a5420'));for(const q of m.cards||(m.card?[m.card]:[]))c.push(pc(ART[q.k],SYN[q.s],CN[q.k],F[q.s].c));
   if(!c.length&&m.lbl)c.push('<span class="pc" style="--k:#5a4431"><span class="bk">?</span><b>ไพ่ในมือ</b></span>');if(!c.length)return false;
-  kind=m.lbl||(S?'ใช้สกิล':m.kit?(SLOT[m.kit]?'เครื่องมือทำงาน':'เปิดไพ่ตัดสิน'):m.atk?'โจมตี':m.card?'ใช้'+(TX[m.card.k].kind=='พื้นฐาน'?'ไพ่':TX[m.card.k].kind):'ผลของไพ่');h=c.join('');if(c.length==1&&m.fx)h=h.replace(/<\/span>$/,`<i>${m.fx}</i></span>`)}
+  kind=m.lbl||(S?'ใช้สกิล':m.kit?(SLOT[m.kit]?m.miss?'เครื่องมือไม่ทำงาน':'เครื่องมือทำงาน':'เปิดไพ่ตัดสิน'):m.atk?'โจมตี':m.card?'ใช้'+(TX[m.card.k].kind=='พื้นฐาน'?'ไพ่':TX[m.card.k].kind):'ผลของไพ่');h=c.join('');if(c.length==1&&m.fx)h=h.replace(/<\/span>$/,`<i>${m.fx}</i></span>`)}
  const W=H||A||g.p[g.now]||g.p[0],box=$('#pops'),P=document.createElement('div');P.dataset.s=W.i;P.className='pop '+(H||m.atk?'red':S?'sk':'');P.innerHTML=`<span class="cap"><em>${kind}</em>${B&&!H?` ➜ ${g.nm(B)}`:''}</span><div class="pr ${m.cards?.length>3?'many':''}">${h}</div>`;
  const mates=[...box.children].filter(x=>x.dataset.s==W.i);mates.slice(0,-1).forEach(x=>x.remove());mates.at(-1)?.classList.add('old');box.append(P);
  const life=[m.a,m.b,m.hit].includes(0)?LIFE_ME:LIFE;setTimeout(()=>P.classList.add('bye'),life-300);setTimeout(()=>P.remove(),life);place_();return true}
