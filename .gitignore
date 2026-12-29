@@ -11,6 +11,8 @@
 !/เล่นกับบอท.bat
 !/play_engine.js
 !/lang.js
+!/win.js
+!/sound.js
 !/latest.js
 !/play_template.html
 !/play_test.js
@@ -73,6 +75,9 @@
 !/sim/mate_test.js
 !/sim/mate_case.js
 !/sim/beg_test.js
+!/sim/leader_test.js
+!/sim/pair_win.js
+!/sim/pair_win.py
 !/sim/helper_test.js
 !/sim/helper_sum.py
 !/sim/flask_test.js

@@ -37,6 +37,14 @@ tesla='ตาละครั้ง สลับเครื่องมือก
 lovelace='ท้ายตา คว่ำกลยุทธ์ไว้ 1 ใบ เปิดใช้ในตาคนอื่น แล้วจั่ว 4|ไม่มีกลยุทธ์ให้คว่ำ จั่ว 2',
 watt='จบตา จั่วจนมือครบ 4 ใบ แต่ไม่เกิน 3 ใบ',
 wright='มีเครื่องมือไม่เกิน 1 ชิ้น ระยะจากคนอื่นมาหาคุณเพิ่มขึ้น 1|จบตา มือน้อยกว่า 3 ใบ จั่ว 1 ถ้าน้อยกว่า 2 ใบ จั่ว 2 แทน')
+# only for the character who is the leader (hidden roles), one in every field: name, what it does, work, year, why
+LD=dict(
+newton=('แรงโน้มถ่วงสากล','ระยะจากคุณไปหาทุกคนลดลง 1','Principia','ค.ศ. 1687','แรงโน้มถ่วงดึงทุกสิ่งเข้าหากัน ทุกคนจึงอยู่ใกล้ผู้นำขึ้น'),
+euclid=('ขอบทพิสูจน์','รอบละครั้ง ต้องลงพิสูจน์แต่ไม่มี ขอผู้เล่นอื่น 1 คนลงแทนได้','Elements','ราว 300 ปีก่อน ค.ศ.','รวมบทพิสูจน์ของคนอื่นไว้ในเล่มเดียว'),
+darwin=('ผู้อยู่รอด','ต้นตา ถ้าเหลือ 1 ชีวิต ฟื้น 1 ชีวิต','กำเนิดสปีชีส์','ค.ศ. 1859','ผู้ที่ปรับตัวได้อยู่รอดต่อ'),
+mendeleev=('ช่องว่างในตาราง','จบตา มือน้อยกว่า 2 ใบ จั่ว 2','ตารางธาตุฉบับทำนายธาตุ','ค.ศ. 1871','เว้นช่องไว้ให้ธาตุที่ยังไม่พบ แล้วมีคนพบมาเติมจริง'),
+copernicus=('วงโคจร','ต้นตา ถ้าคนที่นั่งติดคุณมีไพ่ในมือมากกว่าคุณ จั่ว 1','De revolutionibus','ค.ศ. 1543','ดาวเคราะห์โคจรรอบศูนย์กลาง คนข้างๆ จึงส่งไพ่ให้ผู้นำ'),
+archimedes=('จุดหมุน','ตาละครั้ง ลงเครื่องมือ จั่ว 1','ว่าด้วยสมดุลของระนาบ','ศตวรรษที่ 3 ก่อน ค.ศ.','มีจุดหมุนที่ถูกที่ เครื่องมือก็ออกแรงแทน'))
 # measured with life = the higher of the two and the stronger cards
 SRC=[json.load(open(f'sim/pairs-goal{x}.json')) for x in('kepler',)]
 M=['rand2','smart2','rand5','smart5']; K=list(S)
@@ -52,13 +60,14 @@ def skills(k):
     for t,w in zip(x,W[k]):
         if w: o.append(dict(t=w[0],x=[nb(t)],w=w[1],y=nb(w[2]),r=w[3]))
         else: o[-1]['x'].append(nb(t))
+    if k in LD: t,x,w,y,r=LD[k]; o.append(dict(t=t,x=[nb(x)],w=w,y=nb(y),r=r,lead=1))
     return o
 I={x['key']:x for x in json.load(open('portraits/sources.json',encoding='utf-8'))}
 D=[]
 for k,f,nm,en,hp,sk,src in P:
     if k not in S: continue
     f=list(f) if isinstance(f,tuple) else [f]; lead=next(((t[1:],x) for t,x in sk if t[0]=='*'),None)
-    D.append(dict(k=k,f=f,n=re.sub('<.*?>','',nm),e=en,hp=hp,s=skills(k),yr=LIFE[k],g=round(sum(x['n'][m][kk(k,b)] for x in SRC for m in M[:2] if m in x for b in K if b!=k),-3),pic=dict(f=I[k]['file'],l=I[k]['license'],u=I[k]['page']),far=k in FAR,lead=lead and [*lead,*LEAD[k]],w=[round(sum(pr(m,k,b) for b in K if b!=k)/(len(K)-1),1) for m in M],img=img(k)))
+    D.append(dict(k=k,f=f,n=re.sub('<.*?>','',nm),e=en,hp=hp,s=skills(k),yr=LIFE[k],g=round(sum(x['n'][m][kk(k,b)] for x in SRC for m in M[:2] if m in x for b in K if b!=k),-3),pic=dict(f=I[k]['file'],l=I[k]['license'],u=I[k]['page']),far=k in FAR,lead=None,w=[round(sum(pr(m,k,b) for b in K if b!=k)/(len(K)-1),1) for m in M],img=img(k)))
 assert len(D)==30 and all(43<=x<=61 for d in D for x in d['w'][:2])   # goal 45-60; a few 4-life characters sit just under it since life = the higher of the two
 print('outside 45-60:',[d['k'] for d in D if not all(45<=x<=60 for x in d['w'][:2])])
 Q=[('พื้นฐาน',[('หักล้าง',32,'','โจมตี 1 คนในระยะ เสีย 1 ชีวิต ถ้าไม่ใช้พิสูจน์กัน ถูกกันแล้วลงไพ่สัญลักษณ์เดียวกับใบที่กัน เพื่อดันต่อได้สูงสุด 2 ครั้ง'),('พิสูจน์',16,'','กันหักล้าง 1 ครั้ง'),('แรงบันดาลใจ',9,'','ฟื้น 1 ชีวิตให้ตัวเองหรือคนอื่น หรือช่วยคนที่ชีวิตหมด')]),

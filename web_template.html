@@ -68,7 +68,7 @@ const svg=f=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const pair=(a,b)=>R[[a,b].sort().join('+')],avg=d=>(d.w[0]+d.w[1])/2;
 let field='',life=0,sort='f',deal=null,sel=[];
 const sty=d=>`--k:${F[d.f[0]].c};--q:${F[d.f.at(-1)].c}`;
-const skill=d=>d.s.map(s=>`<div class="sk"><p><b>${s.t}</b> ${s.x.join('<br>')}</p><p class="from">จาก ${s.w} ${s.y}</p></div>`).join('');
+const skill=d=>d.s.map(s=>`<div class="sk"><p><b>${s.t}</b> ${s.lead?'(เฉพาะผู้นำ) ':''}${s.x.join('<br>')}</p><p class="from">จาก ${s.w} ${s.y}</p></div>`).join('');
 function card(d){const on=sel.includes(d.k),two=d.f.length>1;return `<article class="card ${two?'two':''} ${on?'on':''}" style="${sty(d)}"><div class="in"><div class="ph"><img src="data:image/jpeg;base64,${d.img}" alt="ภาพ${d.n}"><div class="hp" role="img" aria-label="${d.hp} ชีวิต">${'<i></i>'.repeat(d.hp)}</div><div class="seal">${d.f.map(f=>`<span>${svg(f)}</span>`).join('')}</div></div>
 <h3 class="nm">${d.n}</h3><div class="en">${d.e}</div><div class="band">${d.f.map(f=>`<span>สาย${F[f].n}</span>`).join('')}</div><div class="tx">${skill(d)}${d.far?'<p class="far">+ หลบในแล็บ</p>':''}</div>
 <button class="info" data-k="${d.k}" aria-label="ดูรายละเอียด ${d.n}"></button><div class="ft"><button class="pick" data-k="${d.k}" aria-pressed="${on}">${on?'เลือกแล้ว':'เลือกเข้าคู่'}</button></div></div></article>`}
@@ -80,7 +80,7 @@ $('#msg').textContent=deal?'ได้ไพ่ 4 ใบนี้ กด “เ�
 function tray(){const t=$('#tray');t.hidden=!sel.length;if(!sel.length)return;const[a,b]=sel.map(k=>by[k]),w=b&&pair(a.k,b.k);
 t.firstElementChild.innerHTML=b?`<b>${a.n} + ${b.n}<br><span style="font-size:14px;font-weight:400">${Math.max(a.hp,b.hp)} ชีวิต</span></b><div class="num"><div><strong>${w[0]}%</strong>ตัวต่อตัว บอทสุ่ม</div><div><strong>${w[1]}%</strong>ตัวต่อตัว บอทเล่นเป็น</div><div><strong>${w[2]}% / ${w[3]}%</strong>วง 5 คน (ค่ากลาง 20%)</div></div><button class="act" id="clr">ล้างคู่</button>`:`<b>${a.n}</b><span>เลือกอีก 1 ตัว</span><button class="act" id="clr">ล้างคู่</button>`}
 function info(d){const g=$('#dlg'),w=Math.round(avg(d));g.innerHTML=`<div class="d" style="${sty(d)}"><button class="x" autofocus>ปิด</button><p class="small">${d.f.map(f=>'สาย'+F[f].n).join(' และ ')} · ${d.yr}</p><h2 id="dn">${d.n}</h2><p class="small">${d.e}</p>
-<dl class="fx"><dt>สกิล</dt>${d.s.map(s=>`<dd><b>${s.t}</b><br>${s.x.join('<br>')}<p class="small">ที่มา: ${s.w} ${s.y}</p></dd>`).join('')}
+<dl class="fx"><dt>สกิล</dt>${d.s.map(s=>`<dd><b>${s.t}</b>${s.lead?' (เฉพาะผู้นำ)':''}<br>${s.x.join('<br>')}<p class="small">ที่มา: ${s.w} ${s.y}</p></dd>`).join('')}
 ${d.far?'<dt>กติกาเสริม</dt><dd>หลบในแล็บ — เหลือ 3 คนขึ้นไป คนอื่นเอื้อมถึงคุณยากขึ้น 1 ระยะ</dd>':''}
 ${d.lead?`<dt>สกิลผู้นำสาย</dt><dd><b>${d.lead[0]}</b><br>${d.lead[1]}<p class="small">ที่มา: ${d.lead[2]} ${d.lead[3]}<br>ยังไม่ได้ทดสอบในเกมจำลอง</p></dd>`:''}
 <dt>ชีวิต</dt><dd>${d.hp}</dd>

@@ -18,4 +18,11 @@ const {Game}=require('../play_engine.js');let n=0;const ok=(x,m)=>{if(!x)throw E
  g=mk();[L,h,r]=g.p;g.ev=[0,.2,3,0,0];ok(g.foes(L,[h]).length==0&&g.foes(L,[r]).length==1,'the leader does not beat up a small doubt while someone clearly went for them');
  g=mk();[L,h,r]=g.p;g.ev=[0,0,1,0,0];r.life=r.max;g.p[3].life=2;r.hand=[];g.p[3].hand=[];g.rnd=()=>.5;ok(g.hate(h,r)>g.hate(h,g.p[3])&&g.foes(h,g.p.slice(2)).length==3,'the last helper: everyone is an enemy, first those who showed it');
  g=new Game([['watt','hooke'],['wright','pasteur']],{bot:'smart',human:0,ask:s=>{ok(s.imm.join()=='1','warned about immunity');return null}});g.p[1].imm=new Set(['suspend']);await g.pick(g.p[0],[g.p[1]],'suspend');
+ // from the log of 29 Dec 15:06
+ g=mk();[L,h,r]=g.p;ok((await g.pick(r,[L,h]))===L,'a rebel goes for the leader before someone who did nothing');
+ {const N={k:'negate',s:'phy',i:960},P={k:'P',s:'mat',i:961};g=mk();[L,h]=g.p;for(const p of g.p)p.hand=[];h.hand=[N,P];L.hand=[];ok(!await g.negated(L,h,'oral',true)&&h.hand.length==2,'has a proof: keeps the objection');h.hand=[N];ok(await g.negated(L,h,'oral',true),'no proof: objects');
+  h.hand=[N];L.hand=[{...N,i:962}];g.ev[1]=-4;g.rnd=()=>0;ok(await g.negated(L,h,'oral',true)&&L.hand.length==1,'the leader does not object back to hurt a trusted helper');g.ev[1]=4;h.hand=[N];ok(!await g.negated(L,h,'oral',true)&&!L.hand.length,'but does against an enemy')}
+ // from the log of 29 Dec 15:22
+ {const R=['K',{k:'revolt',s:'bio',i:970}];g=mk();const[l,h,r,,q]=g.p;g.ev=[0,-4,4,-4,4];for(const p of g.p)p.hand=[{k:'P',s:'mat',i:971},{k:'P',s:'mat',i:972},{k:'P',s:'mat',i:973}];const was=g.fits(r,R);q.life=1;q.hand=[];
+  ok(was===true&&g.fits(r,R)===false,'a rebel does not kill a rebel on the last life with a trick on everyone');l.life=1;l.hand=[];ok(g.fits(r,R)===true,'unless the leader dies of it')}
  console.log('suspect tests passed:',n)})().catch(e=>{console.error(e);process.exit(1)});

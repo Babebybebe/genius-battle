@@ -12,7 +12,7 @@ const COUNT={A:32,P:16,H:9,...TOOLS,...TRICKS};
 const CN={A:'หักล้าง',P:'พิสูจน์',H:'แรงบันดาลใจ',press:'แท่นพิมพ์กูเทนเบิร์ก',microscope:'กล้องจุลทรรศน์',vacuum:'ปั๊มสุญญากาศ',compass:'วงเวียนกับสันตรง',kite:'ว่าวแฟรงคลิน',coil:'ขดลวดเทสลา',claw:'กรงเล็บอาร์คิมิดีส',babbage:'เครื่องวิเคราะห์แบบเบจ',telescope:'กล้องโทรทรรศน์',cage:'กรงฟาราเดย์',flask:'ขวดคอหงส์',beagle:'เรือบีเกิล',rocket:'จรวด',dismantle:'จับผิดงานวิจัย',steal:'ขโมยสมุดบันทึก',grant:'ได้ทุนวิจัย',negate:'คัดค้าน',debate:'ดีเบต',revolt:'ปฏิวัติความคิด',suspend:'สั่งพักงาน',oral:'สอบปากเปล่า',meeting:'ประชุมวิชาการ',joint:'ร่วมวิจัย',prize:'รางวัลใหญ่',bomb:'แล็บระเบิด'};
 const VAL={H:9,grant:8,P:6,A:5,steal:7,negate:6,dismantle:6,joint:6,suspend:6,debate:4,revolt:5,oral:5,meeting:4,prize:2,bomb:1};
 // picking two characters for the role in hand. Points = how much more often the character wins as leader, helper, rebel, spy (sim/role_pick.js); the style that fits the role gets a bonus (user rule)
-const FORR={leavitt:[9,8,8,6],mendeleev:[4,3,2,1],newton:[0,-3,-3,0],alhazen:[-5,-4,-2,0],noether:[3,2,2,3],faraday:[6,8,11,-1],turing:[3,1,1,0],lovelace:[9,2,2,4],kepler:[1,4,2,1],watt:[-7,-7,-6,-4],dalton:[5,3,2,1],galileo:[-9,-8,-6,-4],wright:[-5,-5,-3,-3],nobel:[-8,-3,-5,-3],halley:[-7,-4,-5,-2],archimedes:[3,1,1,-1],gauss:[3,2,0,1],lavoisier:[-5,-6,-5,-2],euclid:[5,1,1,1],mendel:[-6,-4,-4,-2],darwin:[2,2,0,4],copernicus:[-3,3,1,0],fibonacci:[-9,-3,-3,-3],hooke:[-5,-5,-4,-2],pasteur:[9,2,3,4],schrodinger:[4,1,1,-1],tesla:[3,6,5,0],einstein:[-4,-1,-1,-3],curie:[3,4,7,-2],cantor:[0,0,-4,6]};
+const FORR={leavitt:[9,8,8,6],mendeleev:[8,3,2,1],newton:[4,-3,-3,0],alhazen:[-5,-4,-2,0],noether:[3,2,2,3],faraday:[6,8,11,-1],turing:[3,1,1,0],lovelace:[9,2,2,4],kepler:[1,4,2,1],watt:[-7,-7,-6,-4],dalton:[5,3,2,1],galileo:[-9,-8,-6,-4],wright:[-5,-5,-3,-3],nobel:[-8,-3,-5,-3],halley:[-7,-4,-5,-2],archimedes:[7,1,1,-1],gauss:[3,2,0,1],lavoisier:[-5,-6,-5,-2],euclid:[9,1,1,1],mendel:[-6,-4,-4,-2],darwin:[6,2,0,4],copernicus:[1,3,1,0],fibonacci:[-9,-3,-3,-3],hooke:[-5,-5,-4,-2],pasteur:[9,2,3,4],schrodinger:[4,1,1,-1],tesla:[3,6,5,0],einstein:[-4,-1,-1,-3],curie:[3,4,7,-2],cantor:[0,0,-4,6]};
 const STY={atk:'einstein kepler halley nobel copernicus archimedes curie schrodinger fibonacci tesla',sup:'leavitt lovelace faraday turing galileo dalton mendeleev mendel gauss alhazen darwin cantor',def:'newton euclid pasteur hooke lavoisier noether watt wright'},SN={atk:'สายบุก',sup:'สายซัพพอร์ต',def:'สายตั้งรับ'},LIKE={lord:'def',loyal:'sup',rebel:'atk',spy:'def'};
 const styleOf=k=>Object.keys(STY).find(s=>STY[s].split(' ').includes(k)),fitsRole=(k,r,b=5)=>FORR[k][['lord','loyal','rebel','spy'].indexOf(r)]+(styleOf(k)==LIKE[r]?b:0);
 // rate(x,y) = the pair's own strength, about 100 for a middling pair
@@ -26,7 +26,7 @@ const best=(l,f)=>l.reduce((a,b)=>f(b)>f(a)?b:a), rm=(l,c)=>{const i=l.indexOf(c
 const ROLES={4:['lord','loyal','rebel','spy'],5:['lord','loyal','rebel','rebel','spy'],6:['lord','loyal','rebel','rebel','rebel','spy'],7:['lord','loyal','loyal','rebel','rebel','rebel','spy']};
 const LORD={4:1,5:1,6:1,7:1};   // the leader always has one life more than the two characters give (user rule)
 // what a flipped card decided: [did it work, what happens now]
-const FLIP={kite:c=>c.s=='phy'?[1,'ได้ฟิสิกส์ แรงขึ้น 1']:[0,'ไม่ใช่ฟิสิกส์ เสียชีวิตตามปกติ'],cage:c=>c.s=='phy'||c.s=='eng'?[1,'กรงกันได้ ไม่เสียชีวิต']:[0,'กรงกันไม่ได้ ต้องลงพิสูจน์เอง'],bomb:c=>c.s=='chem'?[1,'ได้เคมี ระเบิด เสีย 3 ชีวิต']:[0,'ไม่ใช่เคมี ไม่ระเบิด'],suspend:(c,p)=>p.f.includes(c.s)?[0,'ตรงสายตัวเอง รอด']:[2,'ไม่ตรงสายตัวเอง']};   // 2 = not decided by this card alone
+const FLIP={kite:c=>c.s=='phy'?[1,'ได้ฟิสิกส์ แรงขึ้น 1']:[0,'ไม่ใช่ฟิสิกส์ เสียชีวิตตามปกติ'],cage:c=>c.s=='phy'||c.s=='eng'?[1,'กรงกันได้ ไม่เสียชีวิต']:[0,'กรงกันไม่ได้ ต้องลงพิสูจน์เอง'],bomb:c=>c.s=='chem'?[1,'ได้เคมี ระเบิด เสีย 3 ชีวิต']:[0,'ไม่ใช่เคมี ไม่ระเบิด'],suspend:(c,p)=>p.f.includes(c.s)?[2,'ตรงสายตัวเอง รอด']:[2,'ไม่ตรงสายตัวเอง']};   // 2 = not decided by this card alone
 // what a card does, in a few words, for the log and the pop-up
 const FX={A:'กันไม่ได้ เสีย 1 ชีวิต',H:'ฟื้น 1 ชีวิต',negate:'กลยุทธ์ใบนั้นไม่มีผล',press:'หักล้างได้ไม่จำกัดครั้งต่อตา',microscope:'ทะลุเกราะ ต้องกัน 2 ใบ',vacuum:'เป้ามีไพ่ไม่เกิน 1 ใบ แรงขึ้น 1',compass:'ไพ่ใบไหนก็ใช้เป็นหักล้างได้',kite:'เปิดได้ฟิสิกส์ แรงขึ้น 1',coil:'ตีโดน ทำลายเครื่องมือหรือไพ่ 1 ใบ',claw:'ทิ้ง 1 ใบ ให้โดนอยู่ดี',babbage:'หักล้างทีละ 2 คนได้',telescope:'ดูไพ่เป้า 1 ใบ เป็นพิสูจน์ให้ทิ้ง',cage:'เปิดได้ฟิสิกส์หรือวิศวกร กันได้',flask:'กลยุทธ์ที่โดนทั้งวงไม่มีผล',beagle:'คนอื่นตีถึงยากขึ้น ระยะ +1',rocket:'ตีไกลขึ้น ระยะ −1',dismantle:'ทิ้งไพ่ของเขา 1 ใบ',steal:'หยิบไพ่ของเขามา 1 ใบ',grant:'จั่ว 2',debate:'ผลัดกันลงหักล้าง หมดก่อนเสีย 1 ชีวิต',revolt:'คนอื่นต้องลงหักล้าง ไม่ลงเสีย 1 ชีวิต',suspend:'ต้นตาเปิด 2 ใบ ไม่มีสายตัวเอง ข้ามช่วงลงไพ่',oral:'คนอื่นต้องลงพิสูจน์ ไม่ลงเสีย 1 ชีวิต',meeting:'เลือกคนละใบ ใบสุดท้ายเป็นของคนใช้',joint:'จั่ว 2 เพื่อนสายเดียวกันจั่ว 2',prize:'ทุกคนฟื้น 1 ชีวิต',bomb:'ต้นตาเปิดได้เคมี เสีย 3 ชีวิต ไม่ได้ส่งต่อ'};
 const RN={lord:'ผู้นำ',loyal:'ผู้ช่วย',rebel:'กบฏ',spy:'ไส้ศึก'};
@@ -96,11 +96,13 @@ class Game{
  foes(a,ts){return this.roles&&!this.me(a)?ts.filter(t=>this.hate(a,t)>.1):ts}
  // a trick on the whole table does nothing to a flask, or to Pasteur right after the same trick: such people count neither as enemies hit nor as friends hurt
  hits(a,k){return this.others(a).filter(x=>x.eq.armour?.k!='flask'&&!(x.has('pasteur')&&x.imm.has(k)))}
+ // on the last life with hardly a card to answer with: a friend would die of a trick on the whole table, a leader the rebels want would too (a rebel killed a rebel this way in a real game)
+ frail(a,x){if(this.o.noFrail||!this.smart(a)||x.life>1||x.hand.length>2)return 0;const h=this.hate(a,x);return x.role=='lord'?h>0?8:0:h<-.3?5:0}
  // cards that only draw are pointless for a bot when both piles are (nearly) empty: it would play the same card over and over
  fits(a,[k,c]){if(k=='K'&&this.d.length+this.dis.length<3&&(c.k=='grant'||c.k=='joint'||c.k=='meeting'))return false;const all=k=='K'&&(c.k=='revolt'||c.k=='oral');if(!this.roles)return k=='K'&&c.k=='prize'?a.life<a.max:!all||!this.smart(a)||this.hits(a,c.k).length>0;const O=this.others(a),f=l=>this.foes(a,l).length>0;if(k=='A')return f(a.has('copernicus')&&!a.cop?O:this.near(a));if(k=='two'||k=='nobel')return f(this.near(a));if(k=='lever')return f(O);if(k=='tesla')return f(O.filter(x=>Object.keys(x.eq).length));
   if(k=='K'&&AIM.includes(c.k))return f(this.targets(a,c.k));if(k=='K'&&c.k=='prize'){
    // it heals everyone who is hurt: only worth it when own side gains more than the enemies (a rebel healed a leader on 1 life in a real game)
-   return O.filter(x=>x.life<x.max).reduce((n,x)=>n-this.hate(a,x)*(x.role=='lord'&&x.life<3?2:1),a.life<a.max?1:0)>0}if(k=='K'&&c.k=='bomb')return f([this.alive(a.i+1)[0]]);if(all)return this.hits(a,c.k).reduce((s,x)=>s+this.hate(a,x)*(x.role=='lord'&&x.life<3?(this.hate(a,x)<0&&x.hand.length<=2*x.life?9:2):1),0)>0;return true}
+   return O.filter(x=>x.life<x.max).reduce((n,x)=>n-this.hate(a,x)*(x.role=='lord'&&x.life<3?2:1),a.life<a.max?1:0)>0}if(k=='K'&&c.k=='bomb')return f([this.alive(a.i+1)[0]]);if(all)return this.hits(a,c.k).reduce((s,x)=>s+this.hate(a,x)*(this.frail(a,x)||(x.role=='lord'&&x.life<3?(this.hate(a,x)<0&&x.hand.length<=2*x.life?9:2):1)),0)>0;return true}
  pop(){if(!this.d.length){if(!this.dis.length)return null;this.d=this.shuf(this.dis);this.dis=[]}return this.d.pop()}
  draw(p,n){const o=[];while(n-->0){const c=this.pop();if(!c)break;p.hand.push(c);o.push(c)}return o}
  // o.log(event, data): what a game log needs to find bugs and unfair skills. A broken state is written down, the game goes on
@@ -111,8 +113,10 @@ class Game{
  drop(p,c){this.dis.push(rm(p.hand,c))}
  worst(p,n){const h=[...p.hand];if(h.length<n)return null;this.smart(p)?h.sort((a,b)=>val(a)-val(b)):this.shuf(h);return h.slice(0,n)}
  async flip(p,why,kit){const c=this.pop();if(c){const r=FLIP[kit]?.(c,p);await this.say(`${why}: เปิดได้ ${cn(c)}`,{a:p.i,card:c,kit,fx:r?.[1],miss:r&&(r[0]==2?2:!r[0]||undefined)})}return c}
+ // skills that only work for the leader, one character of every field (user rule)
+ led(p,k){return p.role=='lord'&&p.has(k)&&!this.o.noLead}
  dist(a,b){const l=this.p.filter(x=>x.alive);let k=Math.abs(l.indexOf(a)-l.indexOf(b));k=Math.min(k,l.length-k);
-  return Math.max(1,k+(b.ch.some(c=>FAR.has(c))&&l.length>2?1:0)+(b.eq.far?1:0)+(b.has('wright')&&Object.keys(b.eq).length<2?1:0)-(a.eq.near?1:0)-(a.has('kepler')?1:0))}
+  return Math.max(1,k+(b.ch.some(c=>FAR.has(c))&&l.length>2?1:0)+(b.eq.far?1:0)+(b.has('wright')&&Object.keys(b.eq).length<2?1:0)-(a.eq.near?1:0)-(a.has('kepler')?1:0)-(this.led(a,'newton')?1:0))}
  rng(p){return p.weapon?WEAP[p.weapon]:1}
  near(a){return this.others(a).filter(x=>this.dist(a,x)<=this.rng(a))}
  isA(p,c){return c.k=='A'||c.k=='P'&&p.has('schrodinger')}
@@ -145,11 +149,18 @@ class Game{
   if(src?.alive&&src!==p&&p.role=='rebel')await this.gain(src,3,'รางวัลปราบกบฏ');
   if(src===lord&&p.role=='loyal'){this.dis.push(...src.hand,...Object.values(src.eq));src.hand=[];src.eq={};await this.say(`${this.nm(src)} กำจัดผู้ช่วยตัวเอง เสียไพ่ในมือและเครื่องมือทั้งหมด`,{a:src.i})}}
  async respond(p,kind,title,no){const is=c=>kind=='A'?this.isA(p,c):this.isP(p,c),h=p.hand.filter(is);let c;
-  if(this.me(p)){c=(await this.ask(p,{t:'cards',title:h.length?title:`${title} · คุณไม่มีไพ่${kind=='A'?'หักล้าง':'พิสูจน์'}`,cards:h,min:1,max:1,ok:'ใช้ใบนี้',skip:no}))?.[0];if(!c)return null}
-  else{if(!h.length||!this.yes(p))return null;c=this.smart(p)?best(h,x=>-(x.k=='H'?100:0)-val(x)):this.one(h)}
+  if(this.me(p)){c=(await this.ask(p,{t:'cards',title:h.length?title:`${title} · คุณไม่มีไพ่${kind=='A'?'หักล้าง':'พิสูจน์'}`,cards:h,min:1,max:1,ok:'ใช้ใบนี้',skip:no}))?.[0];if(!c)return kind=='P'&&!h.length?this.lend(p):null}
+  else{if(!h.length)return kind=='P'?this.lend(p):null;if(!this.yes(p))return null;c=this.smart(p)?best(h,x=>-(x.k=='H'?100:0)-val(x)):this.one(h)}
   this.drop(p,c);await this.say(`${this.nm(p)} ใช้ ${cn(c)}${kind=='A'?' สู้':' กัน'}`,{a:p.i,card:c,fx:title.startsWith('ดีเบต')?'อีกฝ่ายต้องลงหักล้างต่อ':title.includes('โจมตีคุณ')?'กันหักล้าง 1 ครั้ง':'ลงได้ ไม่เสีย 1 ชีวิต'});
   if(p.has('schrodinger')&&c.k==(kind=='P'?'A':'P'))await this.gain(p,1,'แมวของชเรอดิงเงอร์');
   if(p.has('euclid')&&kind=='P'&&c.s=='mat')await this.gain(p,3,'สัจพจน์');return c}
+ // the leader with Euclid has no Proof: may ask one player to play it. A bot gives one of its real Proofs to someone it leans towards
+ async lend(p){if(!this.led(p,'euclid')||p.once.has('lend'))return null;const L=this.others(p).filter(q=>q.hand.length);if(!L.length)return null;let q;
+  if(this.me(p))q=await this.ask(p,{t:'player',title:'ขอบทพิสูจน์: ขอให้ใครลงพิสูจน์แทน',list:L,cancel:true,no:'ไม่ขอ'});else{q=best(L,x=>-this.hate(p,x)*9+x.hand.length);if(this.hate(p,q)>=-.15)q=null}
+  if(!L.includes(q))return null;p.once.add('lend');await this.say(`${this.nm(p)} ใช้ขอบทพิสูจน์ ขอ${this.nm(q)}`,{a:p.i,b:q.i});const h=q.hand.filter(c=>this.isP(q,c));let c=null;
+  if(this.me(q))c=(await this.ask(q,{t:'cards',title:`${this.nm(p)} ขอพิสูจน์จากคุณ ลงแทนไหม${h.length?'':' · คุณไม่มีไพ่พิสูจน์'}`,cards:h,min:1,max:1,ok:'ลงใบนี้แทน',skip:'ไม่ให้'}))?.[0];else if(this.friend(q,p)||this.smart(q)&&this.hate(q,p)<-.15)c=h.find(c=>c.k=='P');
+  if(!c){await this.say(`${this.nm(q)} ไม่ได้ลงแทน`,{a:q.i,soft:1});return null}
+  this.drop(q,c);this.seen(q,p,-1.5);await this.say(`${this.nm(q)} ลง ${cn(c)} แทน${this.nm(p)}`,{a:q.i,b:p.i,card:c,fx:'กันหักล้าง 1 ครั้ง'});return c}
  async block(a,b,ign,left){
   if(b.has('newton')&&!b.pri){b.pri=true;const c=await this.flip(b,`${this.nm(b)} ใช้ปริซึมแยกแสง`);if(c){b.hand.push(c);if(c.s=='phy'||c.s=='ast')return true}}
   if(b.eq.armour?.k=='cage'&&ign)await this.say(`กล้องจุลทรรศน์ส่องทะลุ กรงฟาราเดย์ของ${this.nm(b)}ใช้ไม่ได้`,{a:a.i,b:b.i,kit:'microscope'});
@@ -182,9 +193,9 @@ class Game{
    if(a.has('kepler')&&a.alive&&!a.once.has('kepler')){a.once.add('kepler');await this.gain(a,3,'กฎข้อที่ 3')}}}
  async negated(src,t,kind,bad){for(const q of this.alive(src.i+1)){const h=q.hand.find(c=>c.k=='negate');if(!h||q===src)continue;let go;
    if(this.me(q))go=(q===t||!['revolt','oral'].includes(kind))&&await this.ask(q,{t:'opts',title:`${this.nm(src)} ใช้${CN[kind]}${t===src?'':'กับ'+this.nm(t)} จะคัดค้านไหม`,opts:[['คัดค้าน',true],['ปล่อยไป',false]]});
-   else if(this.roles&&q!==t)go=bad&&this.hate(q,t)<-.5&&this.rnd()<(this.sly(q)?t.life<2?.8:t.life<3?.5:.1:q.role=='rebel'&&!this.o.noMate&&t.life<3?.8:.35);else go=this.smart(q)?bad&&q===t:bad&&q===t?this.rnd()<.7:q!==t&&this.rnd()<.15;
+   else if(this.roles&&q!==t)go=bad&&this.hate(q,t)<-.5&&this.rnd()<(this.sly(q)?t.life<2?.8:t.life<3?.5:.1:q.role=='rebel'&&!this.o.noMate&&t.life<3?.8:.35);else go=this.smart(q)?bad&&q===t&&!(!this.o.noKeep&&(kind=='oral'?q.hand.some(c=>c!==h&&this.isP(q,c)):kind=='revolt'&&q.hand.some(c=>c!==h&&this.isA(q,c)))):bad&&q===t?this.rnd()<.7:q!==t&&this.rnd()<.15;
    if(!go)continue;this.drop(q,h);if(bad&&t!==q){this.seen(q,src,.5);if(t!==src)this.helped(q,t)}await this.say(`${this.nm(q)} คัดค้าน${CN[kind]}`,{a:q.i,card:h,fx:FX.negate});
-   const k=src.hand.find(c=>c.k=='negate');if(k&&(this.me(src)?await this.ask(src,{t:'opts',title:`${this.nm(q)} คัดค้าน${CN[kind]}ของคุณ จะคัดค้านกลับไหม`,opts:[['คัดค้านกลับ',true],['ยอม',false]]}):this.yes(src,.5))){this.drop(src,k);await this.say(`${this.nm(src)} คัดค้านกลับ`,{a:src.i,card:k,fx:'กลยุทธ์เดิมมีผลต่อ'});continue}
+   const k=src.hand.find(c=>c.k=='negate');if(k&&(this.me(src)?await this.ask(src,{t:'opts',title:`${this.nm(q)} คัดค้าน${CN[kind]}ของคุณ จะคัดค้านกลับไหม`,opts:[['คัดค้านกลับ',true],['ยอม',false]]}):(this.o.noKeep||!this.roles||t===src||!bad||!this.smart(src)||this.hate(src,t)>.1)&&this.yes(src,.5))){this.drop(src,k);await this.say(`${this.nm(src)} คัดค้านกลับ`,{a:src.i,card:k,fx:'กลยุทธ์เดิมมีผลต่อ'});continue}
    return true}return false}
  async immune(t,kind){if(!t.has('pasteur'))return false;if(t.imm.has(kind)){await this.say(`วัคซีน: ${this.nm(t)} เพิ่งโดน${CN[kind]} มีภูมิอยู่`,{a:t.i});return true}t.imm=new Set([kind]);return false}
  async take(t,a,steal){let o=[...(t.hand.length?['h']:[]),...Object.keys(t.eq)];if(!o.length)return;
@@ -214,8 +225,9 @@ class Game{
  // bots pass over people the trick cannot touch (Pasteur right after the same trick); a person may still choose them. every = also those
  targets(a,k,every){const O=this.others(a).filter(x=>every||this.me(a)||!(x.has('pasteur')&&x.imm.has(k))),any=x=>x.hand.length||Object.keys(x.eq).length;
   if(k=='steal')return O.filter(x=>any(x)&&(a.has('leavitt')||this.dist(a,x)<=1));if(k=='dismantle')return O.filter(any);if(k=='suspend')return O.filter(x=>!x.judge.some(c=>c.k=='suspend'));return O}
+ // a rebel wins only through the leader: go for the leader first when in reach. Less so when half the table are rebels, they win enough (sim, 29 Dec)
  async pick(a,ts,k='A',title='เลือกเป้าหมาย',cancel=true){if(this.me(a))return this.ask(a,{t:'player',title,list:ts,cancel,imm:AIM.includes(k)?ts.filter(t=>t.has('pasteur')&&t.imm.has(k)).map(t=>t.i):[]});ts=this.foes(a,ts);if(!ts.length)return null;if(!this.smart(a))return this.one(ts);if(k=='suspend')return best(ts,t=>t.hand.length+this.rnd());
-  const w=new Map(ts.map(t=>[t,(this.roles?this.hate(a,t)*8+this.hurtMate(a,t)*1.5:0)-(t.life*2+t.hand.length*.6+this.rnd()+(a.has('galileo')&&t.i==a.seen&&k=='A'?t.hand.some(c=>this.isP(t,c))?3:-3:0))]));return best(ts,t=>w.get(t))}
+  const w=new Map(ts.map(t=>[t,(this.roles?this.hate(a,t)*8+this.hurtMate(a,t)*1.5+(a.role=='rebel'&&t.role=='lord'?this.o.lordW??(this.roles.filter(r=>r=='rebel').length*2<this.roles.length?8:2):0):0)-(t.life*2+t.hand.length*.6+this.rnd()+(a.has('galileo')&&t.i==a.seen&&k=='A'?t.hand.some(c=>this.isP(t,c))?3:-3:0))]));return best(ts,t=>w.get(t))}
  acts(a){const o=[],w=a.weapon,O=this.others(a),near=this.near(a),can=a.shots<1||w=='press',ts=a.has('copernicus')&&!a.cop?O:near;
   for(const c of a.hand){const k=c.k;if(this.isA(a,c)&&can&&ts.length)o.push(['A',c]);if(k=='H'&&(this.me(a)?this.alive().some(x=>x.life<x.max):this.healT(a)))o.push(['H',c]);if(SLOT[k])o.push(['T',c]);if(TRICKS[k]&&k!='negate'&&!(AIM.includes(k)&&!this.targets(a,k).length))o.push(['K',c])}
   if(w=='compass'&&can&&near.length&&a.hand.length)o.push(['two']);
@@ -244,7 +256,7 @@ class Game{
    const T=[t];if(a.weapon=='babbage'){let e=near.filter(x=>x!==t);if(H){for(let i=0;i<1&&e.length;i++){const x=await this.ask(a,{t:'player',title:'เครื่องวิเคราะห์แบบเบจ: ตีเพิ่มอีก 1 คน',list:e,cancel:true,no:'ไม่ตีเพิ่ม'});if(!x)break;T.push(x);e=e.filter(y=>y!==x)}}else T.push(...this.shuf(this.foes(a,e)).slice(0,1))}
    for(const x of T.slice(1))this.seen(a,x);await this.attack(a,T,cs)}   // the second one hit with Babbage's engine counts too
   else if(k=='H'){const l=this.alive(a.i).filter(x=>x.life<x.max),t=!H?this.healT(a):l.length==1&&l[0]===a?a:await this.ask(a,{t:'player',title:'แรงบันดาลใจ: ฟื้น 1 ชีวิตให้ใคร',list:l,cancel:true});if(!t)return false;this.drop(a,c);t.life++;if(t===a)await this.say(`${this.nm(a)} ใช้แรงบันดาลใจ ฟื้น 1 ชีวิต`,{a:a.i,card:c});else{this.seen(a,t,-.7);await this.say(`${this.nm(a)} ใช้แรงบันดาลใจ ฟื้น 1 ชีวิตให้${this.nm(t)}`,{a:a.i,b:t.i,card:c,lbl:'ฟื้นชีวิต',to:'ให้'})}}
-  else if(k=='T'){rm(a.hand,c);const s=SLOT[c.k];if(a.eq[s])this.dis.push(a.eq[s]);a.eq[s]=c;await this.say(`${this.nm(a)} ติดตั้ง ${cn(c)}`,{a:a.i,card:c,lbl:'ติดตั้งเครื่องมือ',put:c.i,fx:FX[c.k]});for(const q of this.p)if(q.alive&&q.has('faraday')&&q.fa<=3){q.fa++;await this.gain(q,1,'เหนี่ยวนำแม่เหล็กไฟฟ้า')}}
+  else if(k=='T'){rm(a.hand,c);const s=SLOT[c.k];if(a.eq[s])this.dis.push(a.eq[s]);a.eq[s]=c;await this.say(`${this.nm(a)} ติดตั้ง ${cn(c)}`,{a:a.i,card:c,lbl:'ติดตั้งเครื่องมือ',put:c.i,fx:FX[c.k]});if(this.led(a,'archimedes')&&a.now_!==this.turns){a.now_=this.turns;await this.gain(a,1,'จุดหมุน')}for(const q of this.p)if(q.alive&&q.has('faraday')&&q.fa<=3){q.fa++;await this.gain(q,1,'เหนี่ยวนำแม่เหล็กไฟฟ้า')}}
   else if(k=='K'){let t=null;if(AIM.includes(c.k)){t=await this.pick(a,this.targets(a,c.k),c.k,`${CN[c.k]}: เลือกเป้าหมาย`);if(!t)return false}await this.usetrick(a,c,t)}
   else if(k=='lever'){played=false;const h=a.hand.filter(x=>SLOT[x.k]),e=Object.keys(a.eq);let q,s;
    if(H){const v=await this.ask(a,{t:'opts',title:'กฎคานงัด: ทิ้งเครื่องมือชิ้นไหน',opts:[...h.map(x=>[cn(x)+' ในมือ',x]),...e.map(x=>[CN[a.eq[x].k]+' ที่ลงแล้ว',x]),['ยกเลิก',null]]});if(!v)return false;typeof v=='string'?s=v:q=v}else if(h.length)q=this.one(h);else s=this.one(e);
@@ -271,6 +283,9 @@ class Game{
   if(a.has('galileo')){const t=this.one(this.others(a));a.seen=t.i;const h=t.hand.filter(c=>c.s=='ast'||c.s=='phy');let c=null;
    if(H)await this.ask(a,{t:'cards',pool:1,who:t,title:`ส่องกล้องดูดาว: ไพ่ในมือ${this.nm(t)}`,help:!t.hand.length?'เขาไม่มีไพ่ในมือ':h.length?`เขามี ${t.hand.length} ใบ แตะใบที่สว่าง 1 ใบ เพื่อทิ้งไพ่ของเขา ใบมืดทิ้งไม่ได้ เพราะไม่ใช่ดาราศาสตร์หรือฟิสิกส์`:`เขามี ${t.hand.length} ใบ ไม่มีดาราศาสตร์หรือฟิสิกส์ เลยทิ้งไม่ได้ ดูอย่างเดียว`,cards:h,show:[...t.hand],min:h.length?1:0,max:h.length?1:0,ok:h.length?'ทิ้งใบนี้ของเขา':'ดูแล้ว ไปต่อ'}).then(r=>c=r?.[0]);else if(h.length)c=this.smart(a)?best(h,val):this.one(h);
    if(c){this.drop(t,c);await this.say(`${this.nm(a)} ส่องกล้องดูดาว ทิ้ง ${cn(c)} ของ${this.nm(t)}`,{a:a.i,b:t.i,card:c})}else if(a.hand.length<2)await this.gain(a,1,'ส่องกล้องดูดาว')}
+  // the leader's own skills at the start of the turn
+  if(this.led(a,'darwin')&&a.life==1&&a.max>1){a.life++;await this.say(`${this.nm(a)} ใช้ผู้อยู่รอด ฟื้น 1 ชีวิต`,{a:a.i,fx:'ฟื้น 1 ชีวิต'})}
+  if(this.led(a,'copernicus')){const l=this.alive(),i=l.indexOf(a),N=[l[(i+1)%l.length],l[(i+l.length-1)%l.length]];if(N.some(x=>x!==a&&x.hand.length>a.hand.length))await this.gain(a,1,'วงโคจร')}
   // order below follows sim/game.py
   if(a.has('turing')){const l=this.others(a).filter(x=>x.hand.length);let t=null,said=null;
    if(H&&l.length){t=l.length>1?await this.ask(a,{t:'player',title:'ถอดรหัสอีนิกมา: ถอดรหัสมือใคร',list:l}):l[0];said=await this.ask(a,{t:'opts',title:`ถอดรหัสอีนิกมา: ทาย 3 สัญลักษณ์ของไพ่ในมือ${this.nm(t)}`,multi:3,opts:SY.map(s=>[SYN[s],s])})}
@@ -285,7 +300,7 @@ class Game{
    else{this.smart(a)?t.sort((x,y)=>val(y)-val(x)):this.shuf(t);k=t.slice(0,n)}
    for(const c of[...k]){rm(t,c);a.hand.push(c)}this.dis.push(...t);await this.say(`${this.nm(a)} ใช้โค้งระฆังเก็บ ${n} ใบ`,{a:a.i,fx:'ทิ้ง '+t.map(cn).join(', ')})}
   let skip=false;for(const c of[...a.judge].reverse()){rm(a.judge,c);
-   if(c.k=='suspend'){this.dis.push(c);const f=[];for(let i=0;i<2;i++){const q=await this.flip(a,`สั่งพักงาน${this.nm(a)}`,'suspend');if(q)f.push(q)}this.dis.push(...f);skip=!f.some(q=>a.f.includes(q.s));await this.say(skip?`${this.nm(a)} ข้ามช่วงลงไพ่`:`${this.nm(a)} รอดจากสั่งพักงาน`,{a:a.i})}
+   if(c.k=='suspend'){this.dis.push(c);const f=[];for(let i=0;i<2;i++){const q=await this.flip(a,`สั่งพักงาน${this.nm(a)}`,'suspend');if(q)f.push(q)}this.dis.push(...f);skip=!f.some(q=>a.f.includes(q.s));await this.say(skip?`สั่งพักงานทำงาน: ${this.nm(a)} ข้ามช่วงลงไพ่`:`สั่งพักงานไม่ทำงาน: ${this.nm(a)} เล่นต่อได้`,{a:a.i,card:c,kit:'suspend',lbl:'ผลตัดสิน',miss:!skip||undefined,fx:skip?'ไม่ตรงสายทั้ง 2 ใบ':'เปิดได้ตรงสายตัวเอง'})}
    else{const q=await this.flip(a,`แล็บระเบิดหน้า${this.nm(a)}`,'bomb');if(q)this.dis.push(q);if(q?.s=='chem'){this.dis.push(c);await this.hurt(a,3,'bomb')}else{const x=this.alive(a.i+1).find(x=>!x.judge.some(z=>z.k=='bomb'));x?x.judge.push(c):this.dis.push(c);if(x)await this.say(`แล็บระเบิดไม่ระเบิด ส่งต่อให้${this.nm(x)}`,{a:x.i})}}
    if(!a.alive)return}
   const got=await this.gain(a,2);if(a.has('mendel')&&got.length==2&&got[0].s==got[1].s)await this.gain(a,5,'ถั่วลันเตา');if(a.has('dalton'))await this.gain(a,1,'ทฤษฎีอะตอม');
@@ -293,6 +308,7 @@ class Game{
    let x;if(H)x=await this.ask(a,{t:'act',acts:o});else x=o.length?this.choose(a,o):null;if(!x)break;const ok=await this.do(a,x);if(ok===false)no.add(x[0]+(x[1]?.i??''));else this.log('act',{p:a.i,k:x[0],c:x[1]?x[1].k+':'+x[1].s:undefined});this.sound();this.o.check&&this.verify();if(!a.alive)return}
   const few=n=>a.hand.length<n;
   if(a.has('lovelace')&&!a.down.length){const h=a.hand.filter(c=>TRICKS[c.k]&&c.k!='negate'&&c.k!='bomb');let c;if(h.length){if(H)c=(await this.ask(a,{t:'cards',title:'โปรแกรมแรก: คว่ำกลยุทธ์ไว้ 1 ใบ',cards:h,min:1,max:1,ok:'คว่ำใบนี้',skip:'ไม่คว่ำ'}))?.[0];else if(this.yes(a))c=this.one(h);if(c){rm(a.hand,c);a.down=[c];await this.say(`${this.nm(a)} คว่ำกลยุทธ์ไว้ 1 ใบ`,{a:a.i})}}else await this.gain(a,2,'เครื่องแต่งเพลง')}
+  if(this.led(a,'mendeleev')&&few(2))await this.gain(a,2,'ช่องว่างในตาราง');
   if(a.has('watt')&&few(4))await this.gain(a,Math.min(3,4-a.hand.length),'เครื่องควบแน่นแยก');
   if(a.has('lavoisier')&&few(m0))await this.gain(a,Math.min(2,m0-a.hand.length),'กฎทรงมวล');
   if(a.has('euclid')&&few(3))await this.gain(a,2,'จำนวนเฉพาะไม่มีวันหมด');

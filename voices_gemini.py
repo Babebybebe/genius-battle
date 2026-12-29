@@ -11,8 +11,10 @@ NEW={'ไม่ทำงาน':'has no effect','ตาของคุณ':'Your
 SAY={'เริ่มเกม':'อัจฉริยะเดือด!'}
 say=lambda t:(NEW[t] if EN else SAY.get(t,t)) if t in NEW else V.say(t) if EN else V.say(t).replace(' ','')
 women=[s['t'] for x in V.D if x['k'] in V.WOMEN for s in x['s']]
-men=[t for t in dict.fromkeys([*NEW,*V.EV,*V.CN.values(),*(s['t'] for x in V.D for s in x['s'])]) if t not in women]
+LEAD=[s['t'] for x in V.D for s in x['s'] if s.get('lead')]   # added later: a take of their own, so the old takes stay valid
+men=[t for t in dict.fromkeys([*NEW,*V.EV,*V.CN.values(),*(s['t'] for x in V.D for s in x['s'])]) if t not in women and t not in LEAD]
 h=(len(men)+1)//2; PARTS=[('Fenrir',men),('Kore',women)] if EN else [('Fenrir',men[:h]),('Fenrir',men[h:]),('Kore',women)]
+PARTS+=[('Fenrir',LEAD)]
 STYLE='Energetic fighting-game announcer calling out short move names. Punchy, clear, confident, same loudness and same distance for every word. A full silent pause between items, never run two together.'
 OUT='voice/words_en.json' if EN else 'voice/words.json'
 def body(v,L):
