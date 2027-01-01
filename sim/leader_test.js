@@ -14,3 +14,5 @@ const R=['lord','loyal','rebel','spy'],mk=(k,roles=R,o={})=>{const g=new Game([[
  {const asks=[];g=mk('euclid',R,{human:new Set([0,2]),ask:async(s,p)=>{asks.push([p.i,s.title]);return s.t=='player'?g.p[2]:p.i==2?[s.cards[0]]:null}});g.p[2].hand=[P(4)];const c=await g.respond(g.p[0],'P','โจมตี','ไม่กัน');ok(c?.i==904&&asks[1][1].startsWith('ขอบทพิสูจน์')&&asks[2][0]==2,'people')}
  {g=mk('euclid',R,{human:0,ask:async s=>null});g.p[1].hand=[P(5)];ok(!await g.respond(g.p[0],'P','โจมตี','ไม่กัน')&&!g.p[0].once.has('lend'),'may say no and keeps it')}
  console.log('leader tests passed:',n)})().catch(e=>{console.error(e);process.exitCode=1});
+// Darwin: 3 discarded give 4 cards, 4 discarded give 6
+(async()=>{for(const[n,want]of[[1,2],[3,4],[4,6]]){const g=new Game([['darwin','hooke'],['nobel','dalton'],['watt','galileo'],['mendel','kepler']],{human:0,roles:R,ask:async s=>s.cards.slice(0,n)}),a=g.p[0];a.hand=[1,2,3,4,5].map(i=>P(i));await g.do(a,['darwin']);A.equal(a.hand.length,5-n+want)}console.log('Darwin test passed')})().catch(e=>{console.error(e);process.exitCode=1});

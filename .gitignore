@@ -18,6 +18,7 @@
 !/play_test.js
 !/play_roles_test.js
 !/play.py
+!/zones.py
 !/voices.py
 !/voices_gemini.py
 !/voice/
@@ -40,6 +41,7 @@
 !/art/p_*.jpg
 !/art/f_*.jpg
 !/art/[a-z]*.png
+!/art/back.jpg
 !/portraits/
 !/sim/
 /sim/*

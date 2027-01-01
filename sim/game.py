@@ -347,7 +347,7 @@ class Game:
                 a.dar=True; h=[q for q in a.hand if val(q)<=5] if g.smart(a) else g.r.sample(a.hand,g.r.randint(1,len(a.hand)))
                 if 'darwin' in BAL: h=sorted(h,key=val)[:4]
                 for q in h: g.drop(a,q)
-                g.draw(a,len(h)+('darwin' in BAL)); g.use[k]+=1
+                g.draw(a,len(h)+('darwin' in BAL)*(1+(len(h)==4))); g.use[k]+=1
             elif k=='curie': a.cur=True; g.hurt(a,1,'curie'); a.alive and g.draw(a,3 if 'curie' in BAL else 2); g.use[k]+=1
             elif k=='mendeleev':
                 a.men=True; g.use['mendeleev_try']+=1

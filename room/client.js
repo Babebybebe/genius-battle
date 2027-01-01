@@ -36,7 +36,7 @@ function wantOf(a){const w={...a},s=i=>g.p[g.rot(i)],hc=new Map(g.p[0].hand.map(
 function take(m){if(stale(m.v))return;const was=S;S=m;
  if(!m.g){$('#pops').innerHTML='';g=null;want=null;if(m.ph!='deal')mine=[];if(!was||was.ph!=m.ph||!$('#game').hidden){$('#dlg').open&&$('#dlg').close();if(!was||was.ph!=m.ph&&m.ph=='deal'||!$('#game').hidden)goto_('start')}const y=scrollY;room();scrollTo(0,y);document.title=(m.ph=='deal'&&!m.pick?'● เลือกตัวละคร':'อัจฉริยะเดือด');return}
  if(!g){fresh=new Set();guess={};seen={};step=0;sel=[];flash={};goto_('game')}
- const old=want;g=build(m.g);lines=m.g.log;shown=m.g.shown;
+ const old=want,old_=was?.g;g=build(m.g);{const b=m.g.ln-m.g.log.length;lines=!old_||b>lines.length||m.g.ln<lines.length?[...m.g.log]:[...lines.slice(0,b),...m.g.log]}shown=m.g.shown;
  if(m.ask){want=wantOf(m.ask);if(old?.id!==m.ask.id)sel=[];askAt=Date.now()+m.ask.left}else{want=m.ph=='end'?{t:'end',won:m.end.won,side:m.end.side}:null;sel=[]}
  if(m.say){const x={...m.say.m};for(const k of['a','b','hit','by','dead'])if(x[k]!=null)x[k]=g.rot(x[k]);if(x.got)x.got.forEach(c=>fresh.add(c.i));flash=x;draw();pop(m.say.t,x);flash={}}else draw();
  document.title=want&&want.t!='end'?'● ถึงตาคุณ':'อัจฉริยะเดือด'}
